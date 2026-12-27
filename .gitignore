@@ -50,3 +50,7 @@ pnpm-debug.log*
 ._*
 Thumbs.db
 desktop.ini
+
+# .NET build output (tools/pptx-validate)
+tools/pptx-validate/bin/
+tools/pptx-validate/obj/

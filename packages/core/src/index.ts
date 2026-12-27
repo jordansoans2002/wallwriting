@@ -143,12 +143,29 @@ export {
   type BundledFont,
 } from './fonts/catalogue'
 export {
+  layoutPresentation,
+  type LaidOutPresentation,
+  type LeftOutReason,
+  type PresentationLayoutOptions,
+  type PresentationSlide,
+  type PresentationSong,
+} from './slides/presentation'
+export {
+  FADE_MS,
+  fontsUsed,
+  presentationPptx,
+  type FontFile,
+  type FontsUsed,
+  type PresentationPptxOptions,
+} from './pptx/presentation'
+export {
   writePptx,
   type Colour,
   type FontEmbedding,
   type FontStyle,
   type PptxDocument,
   type PptxFont,
+  type PptxSection,
   type PptxShape,
   type PptxSlide,
   type PptxTextBox,

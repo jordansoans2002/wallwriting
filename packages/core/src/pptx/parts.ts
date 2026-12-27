@@ -15,6 +15,11 @@ export function spTree(shapes = ''): string {
   )
 }
 
+/** A solid background, for a slide or the master. */
+export function backgroundXml(colour: string): string {
+  return `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`
+}
+
 const COLOURS: [string, string][] = [
   ['dk1', '000000'],
   ['lt1', 'FFFFFF'],
@@ -54,16 +59,17 @@ export function themeXml(fontFace: string): string {
 /** Slide master id; layout ids follow it. Both must be at least 2^31. */
 export const MASTER_ID = 2147483648
 
-export function slideMasterXml(): string {
-  const clrMap =
-    'bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" ' +
-    'accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"'
+const CLR_MAP =
+  '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" ' +
+  'accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+
+export function slideMasterXml(background?: string): string {
   const level = (size: number) => `<a:lvl1pPr><a:defRPr sz="${size}"/></a:lvl1pPr>`
   return (
     XML_HEADER +
     `<p:sldMaster ${PML_NAMESPACES}>` +
-    `<p:cSld>${spTree()}</p:cSld>` +
-    `<p:clrMap ${clrMap}/>` +
+    `<p:cSld>${background ? backgroundXml(background) : ''}${spTree()}</p:cSld>` +
+    CLR_MAP +
     `<p:sldLayoutIdLst><p:sldLayoutId id="${MASTER_ID + 1}" r:id="rId1"/></p:sldLayoutIdLst>` +
     '<p:txStyles>' +
     `<p:titleStyle>${level(4400)}</p:titleStyle>` +
@@ -94,5 +100,48 @@ export function tableStylesXml(): string {
   // The default table style id PowerPoint itself writes ("Medium Style 2 - Accent 1").
   return (
     XML_HEADER + `<a:tblStyleLst xmlns:a="${NS.a}" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`
+  )
+}
+
+/** Notes pages are A4-like portrait, as `notesSz` in presentation.xml: the slide above, its notes below. */
+const NOTES_SLIDE_FRAME = '<a:off x="685800" y="1143000"/><a:ext cx="5486400" cy="3086100"/>'
+const NOTES_TEXT_FRAME = '<a:off x="685800" y="4400550"/><a:ext cx="5486400" cy="3600450"/>'
+
+/** The two placeholders of a notes page. The master gives their places; pages inherit them. */
+function notesShapes(master: boolean, paragraphs: string): string {
+  const frame = (xfrm: string) =>
+    master
+      ? `<p:spPr><a:xfrm>${xfrm}</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`
+      : '<p:spPr/>'
+  return (
+    '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image"/>' +
+    '<p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr>' +
+    `<p:nvPr><p:ph type="sldImg"${master ? ' idx="2"' : ''}/></p:nvPr></p:nvSpPr>${frame(NOTES_SLIDE_FRAME)}</p:sp>` +
+    '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/>' +
+    '<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>' +
+    `<p:nvPr><p:ph type="body"${master ? ' sz="quarter" idx="1"' : ' idx="1"'}/></p:nvPr></p:nvSpPr>${frame(NOTES_TEXT_FRAME)}` +
+    `<p:txBody><a:bodyPr/><a:lstStyle/>${paragraphs}</p:txBody></p:sp>`
+  )
+}
+
+export function notesMasterXml(): string {
+  return (
+    XML_HEADER +
+    `<p:notesMaster ${PML_NAMESPACES}>` +
+    `<p:cSld>${spTree(notesShapes(true, '<a:p><a:endParaRPr lang="en-US"/></a:p>'))}</p:cSld>` +
+    CLR_MAP +
+    '<p:notesStyle><a:lvl1pPr><a:defRPr sz="1200"/></a:lvl1pPr></p:notesStyle></p:notesMaster>'
+  )
+}
+
+export function notesSlideXml(text: string): string {
+  const paragraphs = text
+    .split('\n')
+    .map((line) => `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${esc(line)}</a:t></a:r></a:p>`)
+    .join('')
+  return (
+    XML_HEADER +
+    `<p:notes ${PML_NAMESPACES}><p:cSld>${spTree(notesShapes(false, paragraphs))}</p:cSld>` +
+    '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>'
   )
 }

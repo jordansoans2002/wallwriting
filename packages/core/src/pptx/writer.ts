@@ -4,7 +4,10 @@
 import { strToU8, zipSync, type Zippable } from 'fflate'
 import { canEmbed, readFontInfo, toEot, type FontInfo } from './font'
 import {
+  backgroundXml,
   MASTER_ID,
+  notesMasterXml,
+  notesSlideXml,
   presPropsXml,
   slideLayoutXml,
   slideMasterXml,
@@ -38,6 +41,9 @@ export interface PptxTextBox {
   align?: 'left' | 'center' | 'right'
   anchor?: 'top' | 'middle' | 'bottom'
   bold?: boolean
+  italic?: boolean
+  /** Fills the whole box; none when unset. */
+  background?: Colour
 }
 
 /** A solid rectangle with no text, e.g. a band behind lyrics. */
@@ -55,6 +61,15 @@ export interface PptxSlide {
   /** Drawn first, behind the text boxes. */
   shapes?: PptxShape[]
   boxes: PptxTextBox[]
+  /** Speaker notes, shown in presenter view. */
+  notes?: string
+}
+
+/** A named group in PowerPoint's slide list. */
+export interface PptxSection {
+  name: string
+  /** How many slides it holds. Sections follow each other, and cover every slide. */
+  slideCount: number
 }
 
 export type FontStyle = 'regular' | 'bold' | 'italic' | 'boldItalic'
@@ -77,6 +92,14 @@ export interface PptxDocument {
   width: number
   height: number
   slides: PptxSlide[]
+  /**
+   * The slide master's background. Slides with this colour take it from the
+   * master, so it can be changed for all of them at once in PowerPoint.
+   */
+  background?: Colour
+  sections?: PptxSection[]
+  /** Every slide fades in, over this many milliseconds; no fade when unset. */
+  fadeMs?: number
   title?: string
   fonts?: PptxFont[]
   fontEmbedding?: FontEmbedding
@@ -100,13 +123,18 @@ function relsXml(rels: { id: string; type: string; target: string }[]): string {
   )
 }
 
-function runPropsXml(box: PptxTextBox, tag: 'rPr' | 'endParaRPr', withFill: boolean): string {
+function solidFill(colour: Colour): string {
+  return `<a:solidFill><a:srgbClr val="${colour}"/></a:solidFill>`
+}
+
+function runPropsXml(box: PptxTextBox, tag: 'rPr' | 'endParaRPr'): string {
   const font = esc(box.font)
   const altLang = box.lang === 'en-US' ? '' : ' altLang="en-US"'
   const bold = box.bold ? ' b="1"' : ''
+  const italic = box.italic ? ' i="1"' : ''
   return (
-    `<a:${tag} lang="${esc(box.lang)}"${altLang} sz="${centipoints(box.size)}"${bold} dirty="0">` +
-    (withFill ? `<a:solidFill><a:srgbClr val="${box.colour}"/></a:solidFill>` : '') +
+    `<a:${tag} lang="${esc(box.lang)}"${altLang} sz="${centipoints(box.size)}"${bold}${italic} dirty="0">` +
+    solidFill(box.colour) +
     `<a:latin typeface="${font}"/><a:ea typeface="${font}"/><a:cs typeface="${font}"/>` +
     `</a:${tag}>`
   )
@@ -122,8 +150,8 @@ function textBoxXml(box: PptxTextBox, id: number): string {
       (text) =>
         '<a:p>' +
         pPr +
-        (text === '' ? '' : `<a:r>${runPropsXml(box, 'rPr', true)}<a:t>${esc(text)}</a:t></a:r>`) +
-        runPropsXml(box, 'endParaRPr', true) +
+        (text === '' ? '' : `<a:r>${runPropsXml(box, 'rPr')}<a:t>${esc(text)}</a:t></a:r>`) +
+        runPropsXml(box, 'endParaRPr') +
         '</a:p>',
     )
     .join('')
@@ -132,7 +160,9 @@ function textBoxXml(box: PptxTextBox, id: number): string {
     `<p:nvSpPr><p:cNvPr id="${id}" name="Text ${id - 1}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/>` +
     `<a:ext cx="${emu(box.width)}" cy="${emu(box.height)}"/></a:xfrm>` +
-    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>' +
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' +
+    (box.background ? solidFill(box.background) : '<a:noFill/>') +
+    '</p:spPr>' +
     // No inner padding (margins come from the layout), wrapping on, no autofit.
     '<p:txBody>' +
     `<a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${ANCHOR[box.anchor ?? 'middle']}" rtlCol="0"><a:noAutofit/></a:bodyPr>` +
@@ -149,22 +179,62 @@ function shapeXml(shape: PptxShape, id: number): string {
     `<p:spPr><a:xfrm><a:off x="${emu(shape.x)}" y="${emu(shape.y)}"/>` +
     `<a:ext cx="${emu(shape.width)}" cy="${emu(shape.height)}"/></a:xfrm>` +
     '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' +
-    `<a:solidFill><a:srgbClr val="${shape.colour}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>` +
+    `${solidFill(shape.colour)}<a:ln><a:noFill/></a:ln></p:spPr>` +
     '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p></p:txBody></p:sp>'
   )
 }
 
-function slideXml(slide: PptxSlide): string {
+/** A fade in, with its exact length for PowerPoint 2010 and later. */
+function fadeXml(ms: number): string {
+  const p14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main'
+  return (
+    '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">' +
+    `<mc:Choice xmlns:p14="${p14}" Requires="p14">` +
+    `<p:transition spd="med" p14:dur="${Math.round(ms)}"><p:fade/></p:transition></mc:Choice>` +
+    '<mc:Fallback><p:transition spd="med"><p:fade/></p:transition></mc:Fallback>' +
+    '</mc:AlternateContent>'
+  )
+}
+
+/** The section list, an extension at the end of presentation.xml. */
+function sectionsXml(sections: PptxSection[]): string {
+  let slide = 0
+  const list = sections
+    .map(({ name, slideCount }, i) => {
+      const ids = Array.from(
+        { length: slideCount },
+        () => `<p14:sldId id="${SLIDE_ID + slide++}"/>`,
+      )
+      const guid = `{00000000-0000-4000-8000-${(i + 1).toString(16).toUpperCase().padStart(12, '0')}}`
+      return (
+        `<p14:section name="${esc(name)}" id="${guid}">` +
+        `<p14:sldIdLst>${ids.join('')}</p14:sldIdLst></p14:section>`
+      )
+    })
+    .join('')
+  return (
+    '<p:extLst><p:ext uri="{521415D9-36F7-43E2-AB2F-B90AF26B5E84}">' +
+    '<p14:sectionLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main">' +
+    `${list}</p14:sectionLst></p:ext></p:extLst>`
+  )
+}
+
+/** The first slide's id in presentation.xml; the lowest allowed. */
+const SLIDE_ID = 256
+
+function slideXml(slide: PptxSlide, doc: PptxDocument): string {
   const shapes = slide.shapes ?? []
   return (
     XML_HEADER +
     `<p:sld ${PML_NAMESPACES}><p:cSld>` +
-    `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${slide.background}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>` +
+    (slide.background === doc.background ? '' : backgroundXml(slide.background)) +
     spTree(
       shapes.map((shape, i) => shapeXml(shape, i + 2)).join('') +
         slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + 2)).join(''),
     ) +
-    '</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'
+    '</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
+    (doc.fadeMs ? fadeXml(doc.fadeMs) : '') +
+    '</p:sld>'
   )
 }
 
@@ -197,8 +267,19 @@ export function writePptx(doc: PptxDocument): Uint8Array {
   for (const slide of doc.slides) {
     checkColour(slide.background)
     slide.shapes?.forEach((s) => checkColour(s.colour))
-    slide.boxes.forEach((b) => checkColour(b.colour))
+    slide.boxes.forEach((b) => {
+      checkColour(b.colour)
+      if (b.background) checkColour(b.background)
+    })
   }
+  if (doc.background) checkColour(doc.background)
+  const sections = doc.sections ?? []
+  const inSections = sections.reduce((sum, s) => sum + s.slideCount, 0)
+  if (sections.length > 0 && inSections !== doc.slides.length) {
+    throw new Error(`Sections hold ${inSections} of ${doc.slides.length} slides`)
+  }
+  /** Slides with notes; their notes pages are numbered in this order. */
+  const noted = doc.slides.flatMap((slide, i) => (slide.notes ? [i] : []))
   const created = (doc.created ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z')
   const files: Zippable = {}
   const put = (path: string, xml: string) => (files[path] = strToU8(xml))
@@ -218,6 +299,15 @@ export function writePptx(doc: PptxDocument): Uint8Array {
   presRels.push({ id: next(), type: `${REL}/presProps`, target: 'presProps.xml' })
   presRels.push({ id: next(), type: `${REL}/viewProps`, target: 'viewProps.xml' })
   presRels.push({ id: next(), type: `${REL}/tableStyles`, target: 'tableStyles.xml' })
+
+  const notesMasterRel = noted.length > 0 ? next() : null
+  if (notesMasterRel) {
+    presRels.push({
+      id: notesMasterRel,
+      type: `${REL}/notesMaster`,
+      target: 'notesMasters/notesMaster1.xml',
+    })
+  }
 
   const faces: EmbeddedFace[] = []
   // Added to the zip last, so [Content_Types].xml stays the first entry.
@@ -282,6 +372,16 @@ export function writePptx(doc: PptxDocument): Uint8Array {
             `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="${PML}.slide+xml"/>`,
         )
         .join('') +
+      (noted.length > 0
+        ? `<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="${PML}.notesMaster+xml"/>` +
+          '<Override PartName="/ppt/theme/theme2.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'
+        : '') +
+      noted
+        .map(
+          (_, n) =>
+            `<Override PartName="/ppt/notesSlides/notesSlide${n + 1}.xml" ContentType="${PML}.notesSlide+xml"/>`,
+        )
+        .join('') +
       '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' +
       `<Override PartName="/ppt/presProps.xml" ContentType="${PML}.presProps+xml"/>` +
       `<Override PartName="/ppt/viewProps.xml" ContentType="${PML}.viewProps+xml"/>` +
@@ -329,18 +429,23 @@ export function writePptx(doc: PptxDocument): Uint8Array {
     XML_HEADER +
       `<p:presentation ${PML_NAMESPACES} saveSubsetFonts="0"${faces.length > 0 ? ' embedTrueTypeFonts="1"' : ''}>` +
       `<p:sldMasterIdLst><p:sldMasterId id="${MASTER_ID}" r:id="rId1"/></p:sldMasterIdLst>` +
+      (notesMasterRel
+        ? `<p:notesMasterIdLst><p:notesMasterId r:id="${notesMasterRel}"/></p:notesMasterIdLst>`
+        : '') +
       '<p:sldIdLst>' +
-      doc.slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join('') +
+      doc.slides.map((_, i) => `<p:sldId id="${SLIDE_ID + i}" r:id="rId${i + 2}"/>`).join('') +
       '</p:sldIdLst>' +
       `<p:sldSz cx="${emu(doc.width)}" cy="${emu(doc.height)}"/>` +
       '<p:notesSz cx="6858000" cy="9144000"/>' +
       embeddedFontLst +
+      (sections.length > 0 ? sectionsXml(sections) : '') +
       '</p:presentation>',
   )
   put('ppt/_rels/presentation.xml.rels', relsXml(presRels))
 
   // Master, layout, theme and properties.
-  put('ppt/slideMasters/slideMaster1.xml', slideMasterXml())
+  const firstFont = doc.slides.find((s) => s.boxes.length > 0)?.boxes[0]?.font ?? 'Arial'
+  put('ppt/slideMasters/slideMaster1.xml', slideMasterXml(doc.background))
   put(
     'ppt/slideMasters/_rels/slideMaster1.xml.rels',
     relsXml([
@@ -355,21 +460,50 @@ export function writePptx(doc: PptxDocument): Uint8Array {
       { id: 'rId1', type: `${REL}/slideMaster`, target: '../slideMasters/slideMaster1.xml' },
     ]),
   )
-  put('ppt/theme/theme1.xml', themeXml(doc.slides[0]?.boxes[0]?.font ?? 'Arial'))
+  put('ppt/theme/theme1.xml', themeXml(firstFont))
   put('ppt/presProps.xml', presPropsXml())
   put('ppt/viewProps.xml', viewPropsXml())
   put('ppt/tableStyles.xml', tableStylesXml())
 
   // Slides.
   doc.slides.forEach((slide, i) => {
-    put(`ppt/slides/slide${i + 1}.xml`, slideXml(slide))
+    put(`ppt/slides/slide${i + 1}.xml`, slideXml(slide, doc))
     put(
       `ppt/slides/_rels/slide${i + 1}.xml.rels`,
       relsXml([
         { id: 'rId1', type: `${REL}/slideLayout`, target: '../slideLayouts/slideLayout1.xml' },
+        ...(slide.notes
+          ? [
+              {
+                id: 'rId2',
+                type: `${REL}/notesSlide`,
+                target: `../notesSlides/notesSlide${noted.indexOf(i) + 1}.xml`,
+              },
+            ]
+          : []),
       ]),
     )
   })
+
+  // Speaker notes: one master with its own theme, and a notes page per slide.
+  if (noted.length > 0) {
+    put('ppt/notesMasters/notesMaster1.xml', notesMasterXml())
+    put(
+      'ppt/notesMasters/_rels/notesMaster1.xml.rels',
+      relsXml([{ id: 'rId1', type: `${REL}/theme`, target: '../theme/theme2.xml' }]),
+    )
+    put('ppt/theme/theme2.xml', themeXml('Arial'))
+    noted.forEach((slideAt, n) => {
+      put(`ppt/notesSlides/notesSlide${n + 1}.xml`, notesSlideXml(doc.slides[slideAt]!.notes!))
+      put(
+        `ppt/notesSlides/_rels/notesSlide${n + 1}.xml.rels`,
+        relsXml([
+          { id: 'rId1', type: `${REL}/notesMaster`, target: '../notesMasters/notesMaster1.xml' },
+          { id: 'rId2', type: `${REL}/slide`, target: `../slides/slide${slideAt + 1}.xml` },
+        ]),
+      )
+    })
+  }
 
   Object.assign(files, fontFiles)
 

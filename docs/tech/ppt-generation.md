@@ -21,11 +21,11 @@
   - Changes made in PowerPoint don't come back into the app.
 - Sections: one per song ([export.md](../features/export.md)).
 - Speaker notes: song title and section label ([export.md](../features/export.md)).
-- Fades between slides, as an option: a fade transition on every slide (supported since PowerPoint 2007).
+- Fades between slides, as an option: a fade transition on every slide (supported since PowerPoint 2007), 0.4 s long. PowerPoint 2007 ignores the length and uses its own.
 - The stage PPT (Phase 4) uses the same writer with the stage layout, so the slide count matches by construction.
 
 ## Managing the risk
 
 - **First milestone:** a one-slide PPT with Kannada text and an embedded font opens cleanly (no "needs repair") in PowerPoint on Windows.
-- Generated test files are checked against Microsoft's file-format validator in automated tests.
+- Sample exports (`make test-ppts`) are checked with Microsoft's file-format validator (`tools/pptx-validate`) on every pull request. It needs .NET, or Docker: `docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/dotnet/sdk:8.0 dotnet run --project tools/pptx-validate -- test-output/ppt`.
 - Test files are opened in PowerPoint on Windows whenever the writer changes in a way the validator can't judge (appearance, fonts).

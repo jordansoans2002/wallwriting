@@ -32,6 +32,13 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+      # Sample exports, checked with Microsoft's Open XML validator (docs/tech/ppt-generation.md).
+      - name: Check PPT files
+        if: github.event_name == 'pull_request'
+        run: |
+          pnpm --filter @wallwriting/core test-ppts
+          dotnet run --project tools/pptx-validate -c Release -- test-output/ppt
+
       # The version shown in the app: the commit, for staging (docs/tech/hosting.md).
       - run: echo "NUXT_PUBLIC_APP_VERSION=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - run: pnpm build

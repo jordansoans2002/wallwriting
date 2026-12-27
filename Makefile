@@ -79,7 +79,7 @@ test-e2e: build ## Build the site, then run the Playwright tests (desktop and ph
 build: ## Build the static site into apps/web/.output/public
 	$(PNPM) build
 
-test-ppts: ## Write the PPT milestone's test files to test-output/ppt/
+test-ppts: ## Write sample PPTs to test-output/ppt/, to open in PowerPoint
 	$(CORE) test-ppts
 
 check: lint typecheck test build ## Everything CI runs: lint, type-check, test, build
