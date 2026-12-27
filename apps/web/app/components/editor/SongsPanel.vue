@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { SongItem } from '@wallwriting/core'
+import { shownVersionNames } from '~/lib/song-label'
 import { useEditorStore } from '~/stores/editor'
+import { useExportStore } from '~/stores/export'
 
 const { t } = useI18n()
 const toast = useToast()
 const editor = useEditorStore()
-// Picking or adding a song: the phone drawer closes to show it.
+const exporter = useExportStore()
+// Picking, adding or exporting a song: the phone drawer closes.
 const emit = defineEmits<{ picked: [] }>()
 
 function pick(id: string) {
@@ -24,10 +27,7 @@ function titleOf(item: SongItem) {
 }
 
 function versionsOf(item: SongItem) {
-  const names = item.shownVersions
-    .map((id) => item.song.versions.find((v) => v.id === id)?.name)
-    .filter(Boolean)
-  return names.length ? names.join(' + ') : t('songs.chooseVersions')
+  return shownVersionNames(item) || t('songs.chooseVersions')
 }
 
 function remove(item: SongItem) {
@@ -39,6 +39,11 @@ function remove(item: SongItem) {
   })
 }
 
+function exportSong(item: SongItem) {
+  emit('picked')
+  exporter.start(editor.presentation, item.id)
+}
+
 function menu(item: SongItem): DropdownMenuItem[][] {
   return [
     [
@@ -47,7 +52,11 @@ function menu(item: SongItem): DropdownMenuItem[][] {
         icon: 'i-lucide-copy',
         onSelect: () => editor.duplicateSong(item.id),
       },
-      { label: t('songs.exportSong'), icon: 'i-lucide-download', disabled: true },
+      {
+        label: t('songs.exportSong'),
+        icon: 'i-lucide-download',
+        onSelect: () => exportSong(item),
+      },
     ],
     [
       {

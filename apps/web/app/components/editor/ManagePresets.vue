@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { presetFromFile, presetToFile, type Preset } from '@wallwriting/core'
+import { safeFileName, saveFile } from '~/lib/save-file'
 import { useEditorStore } from '~/stores/editor'
 import { usePresetsStore } from '~/stores/presets'
 
@@ -55,13 +56,7 @@ async function undoRemove(id: string) {
 }
 
 function exportPreset(preset: Preset) {
-  const blob = new Blob([presetToFile(preset)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `${preset.name.replace(/[\\/:*?"<>|]+/g, '-')}.json`
-  link.click()
-  URL.revokeObjectURL(url)
+  saveFile(`${safeFileName(preset.name)}.json`, presetToFile(preset), 'application/json')
 }
 
 async function importFile(event: Event) {

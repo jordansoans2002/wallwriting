@@ -2,19 +2,18 @@
 // preview strip shows under and on each thumbnail (docs/features/preview.md).
 import {
   layoutSong,
-  type FitWarning,
-  type LayoutWarning,
+  slideWarnings,
   type LineFit,
   type SlideLayout,
+  type SlideWarning,
   type SongItem,
   type SongSlide,
-  type SongSlideWarning,
   type SettingsContext,
   type SongWarning,
   type TextMeasurer,
 } from '@wallwriting/core'
 
-export type PreviewWarning = SongSlideWarning | LayoutWarning | FitWarning
+export type PreviewWarning = SlideWarning
 
 export interface PreviewSlide {
   id: string
@@ -52,13 +51,7 @@ export function previewSong(
       continued: (s.slide?.index ?? 0) > 0,
       ...(s.slide && { slide: s.slide }),
       layout: s.layout,
-      warnings: [
-        ...new Set([
-          ...(s.slide?.warnings ?? []),
-          ...s.layout.warnings,
-          ...(s.fit?.warnings ?? []),
-        ]),
-      ],
+      warnings: slideWarnings(s),
       lineFits: s.fit?.lines ?? [],
     })),
   }

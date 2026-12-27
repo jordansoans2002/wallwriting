@@ -42,8 +42,8 @@ const UPRIGHT: Record<FontStyle, FontStyle> = {
   boldItalic: 'bold',
 }
 
-/** The fonts a presentation's text uses. */
-export function fontsUsed(laid: LaidOutPresentation): FontsUsed {
+/** The fonts some slides' text uses. */
+export function fontsUsed(laid: Pick<LaidOutPresentation, 'slides'>): FontsUsed {
   const embed = new Map<string, FontFile>()
   const notBundled = new Set<string>()
   for (const { layout } of laid.slides) {

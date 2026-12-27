@@ -2,9 +2,14 @@
 // presentation order (docs/features/slides.md).
 
 import type { SongItem } from '../model/presentation'
-import { songSlidesOf, type SongSlide, type SongWarning } from '../lyrics/sequence'
-import { layoutSlide, layoutTitleSlide, type SlideLayout } from './layout'
-import { checkFit, type FitResult, type TextMeasurer } from './fit'
+import {
+  songSlidesOf,
+  type SongSlide,
+  type SongSlideWarning,
+  type SongWarning,
+} from '../lyrics/sequence'
+import { layoutSlide, layoutTitleSlide, type LayoutWarning, type SlideLayout } from './layout'
+import { checkFit, type FitResult, type FitWarning, type TextMeasurer } from './fit'
 import { settingsForItem, type Resolved, type SettingsContext } from '../settings/resolve'
 import { fontForText, footerHeight, slideStyleFrom, titleStyleFrom, versionStyleOf } from './style'
 import type { Settings } from '../settings/definition'
@@ -17,6 +22,16 @@ export interface LaidOutSlide {
   layout: SlideLayout
   /** Width and wrapping checks; present when a measurer was given. */
   fit?: FitResult
+}
+
+/** Anything that may be wrong with a slide. */
+export type SlideWarning = SongSlideWarning | LayoutWarning | FitWarning
+
+/** All of a slide's warnings, each once. */
+export function slideWarnings(s: LaidOutSlide): SlideWarning[] {
+  return [
+    ...new Set([...(s.slide?.warnings ?? []), ...s.layout.warnings, ...(s.fit?.warnings ?? [])]),
+  ]
 }
 
 export interface LaidOutSong {

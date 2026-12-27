@@ -20,8 +20,8 @@
     "@nuxt/ui": "^4.13.2",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/nuxt": "^1.0.3",
-    "@wallwriting/core": "workspace:*",
     "@vueuse/core": "^14.4.0",
+    "@wallwriting/core": "workspace:*",
     "idb": "^8.0.4",
     "nuxt": "^4.7.1",
     "pinia": "^4.1.0",
@@ -34,6 +34,7 @@
     "@playwright/test": "^1.66.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
+    "fflate": "^0.8.4",
     "serve": "^14.2.8",
     "typescript": "~6.0.3",
     "vue-tsc": "^3.4.1"

@@ -2,17 +2,19 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { isBlankPresentation, type Presentation } from '@wallwriting/core'
 import { useEditorStore } from '~/stores/editor'
+import { useExportStore } from '~/stores/export'
 import { useRecentStore } from '~/stores/recent'
 
 // Phase 1 shows only "Recent on this device". "Saved in [library]" comes with
 // Phase 7 (docs/features/presentations.md#presentations-list).
-// Opening, starting or renaming a presentation: the phone drawer closes to show it.
+// Opening, starting, renaming or exporting a presentation: the phone drawer closes.
 const emit = defineEmits<{ picked: [] }>()
 
 const { t } = useI18n()
 const toast = useToast()
 const editor = useEditorStore()
 const recent = useRecentStore()
+const exporter = useExportStore()
 const { label, changedAt } = usePresentationLabel()
 const version = t('app.version', { version: useRuntimeConfig().public.appVersion })
 
@@ -53,16 +55,22 @@ function clearSongs() {
   })
 }
 
-const exportItem = computed<DropdownMenuItem>(() => ({
-  label: t('presentations.exportPpt'),
-  icon: 'i-lucide-download',
-  disabled: true,
-}))
+function exportItem(p: Presentation): DropdownMenuItem {
+  return {
+    label: t('presentations.exportPpt'),
+    icon: 'i-lucide-download',
+    disabled: isBlankPresentation(p),
+    onSelect: () => {
+      emit('picked')
+      exporter.start(p)
+    },
+  }
+}
 
 const openMenu = computed<DropdownMenuItem[][]>(() => [
   [
     { label: t('presentations.rename'), icon: 'i-lucide-pencil', onSelect: rename },
-    exportItem.value,
+    exportItem(editor.presentation),
     {
       label: t('presentations.duplicate'),
       icon: 'i-lucide-copy',
@@ -96,7 +104,7 @@ function menu(p: Presentation): DropdownMenuItem[][] {
         disabled: recent.openElsewhere.has(p.id),
         onSelect: () => void open(p.id),
       },
-      exportItem.value,
+      exportItem(p),
       {
         label: t('presentations.duplicate'),
         icon: 'i-lucide-copy',

@@ -66,3 +66,11 @@ test('the top bar shows the presentation name; Library is in the ☰ drawer', as
   await drawer.getByRole('tab', { name: 'Presentations' }).tap()
   await expect(drawer.getByText('Youth night')).toBeVisible()
 })
+
+test('exports a PPT from the top bar', async ({ page }) => {
+  await page.getByRole('button', { name: 'Export', exact: true }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Export PPT' })
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: /^Export/ }).tap()
+  expect((await download).suggestedFilename()).toBe('Lyrics.pptx')
+})

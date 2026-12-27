@@ -131,8 +131,10 @@ export {
 } from './slides/fit'
 export {
   layoutSong,
+  slideWarnings,
   type LaidOutSlide,
   type LaidOutSong,
+  type SlideWarning,
   type SongLayoutOptions,
 } from './slides/song'
 export {

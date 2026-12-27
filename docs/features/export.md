@@ -53,7 +53,7 @@ The user can go back or export anyway.
 
 ## File name
 
-- A **generic default** ("Lyrics", "Lyrics – Stage"), editable in the export summary.
+- The **presentation's name** when it has one ([presentations.md](presentations.md#name)), otherwise a **generic default** ("Lyrics", "Lyrics – Stage"). A single song uses its title. Editable in the export summary. *(Settled 2026-12-27.)*
 - Many browsers save straight to Downloads without asking, so the name is set in the app.
 
 ## Later

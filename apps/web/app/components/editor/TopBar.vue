@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { isBlankPresentation } from '@wallwriting/core'
 import { useEditorStore } from '~/stores/editor'
+import { useExportStore } from '~/stores/export'
 
 // Library, then the presentation's name, editable in place
 // (docs/features/presentations.md#name). On phones: ☰ and ⚙ open the drawers,
@@ -13,7 +15,9 @@ const { t } = useI18n()
 const colorMode = useColorMode()
 const version = t('app.version', { version: useRuntimeConfig().public.appVersion })
 const editor = useEditorStore()
+const exporter = useExportStore()
 const { label } = usePresentationLabel()
+const isBlank = computed(() => isBlankPresentation(editor.presentation))
 
 // Unnamed, the box shows the song titles in grey, as its placeholder.
 const placeholder = computed(() => label({ ...editor.presentation, name: '' }).text)
@@ -81,7 +85,14 @@ const menu = computed<DropdownMenuItem[][]>(() => [
       @keydown.enter="done"
       @keydown.escape="done"
     />
-    <UButton icon="i-lucide-download" class="h-11" disabled>{{ t('topBar.export') }}</UButton>
+    <UButton
+      icon="i-lucide-download"
+      class="h-11"
+      :disabled="isBlank"
+      @click="exporter.start(editor.presentation)"
+    >
+      {{ t('topBar.export') }}
+    </UButton>
     <UDropdownMenu :items="menu" :content="{ align: 'end' }">
       <UButton
         icon="i-lucide-ellipsis-vertical"
@@ -139,10 +150,12 @@ const menu = computed<DropdownMenuItem[][]>(() => [
       </span>
     </UTooltip>
 
-    <UTooltip :text="t('common.comingLater')">
-      <span>
-        <UButton icon="i-lucide-download" disabled>{{ t('topBar.exportPpt') }}</UButton>
-      </span>
-    </UTooltip>
+    <UButton
+      icon="i-lucide-download"
+      :disabled="isBlank"
+      @click="exporter.start(editor.presentation)"
+    >
+      {{ t('topBar.exportPpt') }}
+    </UButton>
   </header>
 </template>

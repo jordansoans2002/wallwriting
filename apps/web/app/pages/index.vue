@@ -115,6 +115,7 @@ const slides = computed(() => editor.preview.slides)
   <div v-else-if="isPhone" class="flex h-dvh flex-col bg-default">
     <!-- Phone: the same panels, in drawers over the editor. -->
     <EditorTopBar phone @open-left="openDrawer('left')" @open-right="openDrawer('right')" />
+    <EditorExportDialog />
 
     <main class="flex min-h-0 flex-1 flex-col">
       <EditorContinueBar />
@@ -163,6 +164,7 @@ const slides = computed(() => editor.preview.slides)
 
   <div v-else class="flex h-dvh flex-col bg-default">
     <EditorTopBar />
+    <EditorExportDialog />
 
     <div ref="columnsRow" class="flex min-h-0 flex-1">
       <EditorEdgeTabs v-model="left" side="left" :label="t('panels.left')" :tabs="leftTabs" />

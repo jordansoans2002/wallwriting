@@ -2,10 +2,11 @@
 // slides before, between and after (docs/features/export.md#audience-ppt). The
 // PPT export and the live display show these.
 
+import type { SongWarning } from '../lyrics/sequence'
 import type { Presentation, SongItem } from '../model/presentation'
 import { resolveSettings, type SettingsContext } from '../settings/resolve'
 import type { SlideLayout } from './layout'
-import { layoutSong, type LaidOutSlide } from './song'
+import { layoutSong, slideWarnings, type SlideWarning } from './song'
 import { slideStyleFrom } from './style'
 import type { TextMeasurer } from './fit'
 
@@ -18,8 +19,8 @@ export interface PresentationSlide {
   /** Position among the song's lyrics slides, from 1; 0 on title and blank slides. */
   number: number
   layout: SlideLayout
-  /** Width and wrapping checks; present on songs' slides when a measurer was given. */
-  fit?: LaidOutSlide['fit']
+  /** Without a measurer, the width and wrapping checks are skipped. */
+  warnings: SlideWarning[]
 }
 
 export interface PresentationSong {
@@ -28,6 +29,8 @@ export interface PresentationSong {
   title: string
   /** How many lyrics slides it has. */
   lyricsSlides: number
+  /** Problems with its stanza selection, or with pairing its versions. */
+  warnings: SongWarning[]
 }
 
 /** Why a song has no slides. */
@@ -106,10 +109,10 @@ export function layoutPresentation(
         label: s.slide?.label ?? null,
         number: s.kind === 'lyrics' ? number : 0,
         layout: s.layout,
-        ...(s.fit && { fit: s.fit }),
+        warnings: slideWarnings(s),
       }
     })
-    songs.push({ item, title, lyricsSlides: number })
+    songs.push({ item, title, lyricsSlides: number, warnings: laid.warnings })
     groups.push({ itemId: item.id, slides })
   }
 
@@ -119,6 +122,7 @@ export function layoutPresentation(
       itemId,
       label: null,
       number: 0,
+      warnings: [],
       layout: {
         width: style.width,
         height: style.height,
