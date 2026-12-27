@@ -2,6 +2,8 @@
 import {
   DEFAULT_BREAK_RULES,
   DEFAULT_SLIDE_STYLE,
+  detectScript,
+  fontsForScript,
   fontSizeFor,
   songSlidesOf,
   versionStyleOf,
@@ -87,14 +89,11 @@ const stanzaProblems = computed(() => {
   return messages.length ? messages.join(' ') : undefined
 })
 
-const fonts = [
-  'Noto Sans',
-  'Noto Sans Kannada',
-  'Noto Sans Devanagari',
-  'Noto Sans Tamil',
-  'Noto Sans Telugu',
-  'Noto Sans Malayalam',
-]
+/** The fonts made for a version's script, with the font in use if it's another one. */
+function fontChoices(lyrics: string, inUse: string) {
+  const families = fontsForScript(detectScript(lyrics) ?? 'latin').map((f) => f.family)
+  return families.includes(inUse) ? families : [...families, inUse]
+}
 
 /** One text setting of a version, saved on the song, with its default when unset. */
 function versionValue<K extends keyof VersionTextSettings>(
@@ -136,11 +135,13 @@ const shown = computed(() => {
       const style = versionStyleOf({ ...item.song, settings: {} }, v.id)!
       return { ...style, size: fontSizeFor(style, position) }
     }
+    const font = versionValue(v.id, 'font', () => base().font)
     return [
       {
         id: v.id,
         name: v.name,
-        font: versionValue(v.id, 'font', () => base().font),
+        font,
+        fonts: fontChoices(v.lyrics, font.value),
         size: versionValue(v.id, 'size', () => base().size),
         spacing: versionValue(v.id, 'lineSpacing', () => base().lineSpacing),
         bold: versionValue(v.id, 'bold', () => false),
@@ -328,7 +329,7 @@ const style = {
         >
           <USelect
             v-model="v.font.value"
-            :items="fonts"
+            :items="v.fonts"
             size="sm"
             class="w-44"
             :aria-label="`${v.name}: ${t('songSettings.font')}`"

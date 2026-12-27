@@ -4,7 +4,7 @@
 /* The look (docs/tech/ui.md#look). Noto Sans for the screen and the lyrics boxes:
    the same family as the slide fonts, so Kannada, Devanagari and Latin match, and
    the same on every device. @nuxt/fonts downloads it at build time and serves it
-   from the site. */
+   from the site. Slides use their own copies (app/lib/slide-fonts.ts). */
 @theme {
   --font-sans: 'Noto Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', system-ui, sans-serif;
 }
@@ -18,12 +18,4 @@
 }
 .dark {
   --ui-primary: var(--ui-color-primary-400);
-}
-
-/* Slide fonts. Noto Sans Kannada is served with the site (OFL); Devanagari and
-   Latin fall back to the system for now, until fonts are settled with Settings. */
-@font-face {
-  font-family: 'Noto Sans Kannada';
-  src: url('/fonts/noto-sans-kannada/NotoSansKannada-Regular.ttf') format('truetype');
-  font-display: swap;
 }

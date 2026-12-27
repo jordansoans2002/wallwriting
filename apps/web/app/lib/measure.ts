@@ -3,6 +3,7 @@
 // as slides are drawn. Measurements change once fonts finish loading, so
 // `fontsVersion` changes then, and the checks run again.
 import type { MeasureFont, TextMeasurer } from '@wallwriting/core'
+import { slideFontFamily } from './slide-fonts'
 
 export const fontsVersion = ref(0)
 
@@ -20,8 +21,7 @@ if (typeof document !== 'undefined') {
 function cssFont(font: MeasureFont): string {
   const style = font.italic ? 'italic ' : ''
   const weight = font.bold ? '700 ' : '400 '
-  // The same fallbacks as the slide view, so missing fonts measure as drawn.
-  return `${style}${weight}${font.size}px '${font.family}', 'Noto Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', sans-serif`
+  return `${style}${weight}${font.size}px ${slideFontFamily(font.family)}`
 }
 
 export const browserMeasurer: TextMeasurer = {

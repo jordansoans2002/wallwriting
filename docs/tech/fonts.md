@@ -6,10 +6,7 @@ The preview matches the PPT only if the browser and PowerPoint use the same font
 
 ## Decisions
 
-1. **A small, chosen set of open-licence fonts is bundled** with the app, served from the app itself (never from Google Fonts or other outside services) and loaded only when a slide uses them. Starting list, final picks during building:
-   - **Kannada:** Noto Sans Kannada, Noto Serif Kannada, one display-style font (e.g. Baloo Tamma 2 or Anek Kannada);
-   - **Devanagari:** Noto Sans Devanagari, Noto Serif Devanagari, one display-style font (e.g. Baloo 2 or Anek Devanagari);
-   - **English:** Noto Sans, Noto Serif, one or two others.
+1. **A small, chosen set of open-licence fonts is bundled** with the app, served from the app itself (never from Google Fonts or other outside services) and loaded only when a slide uses them. The list is [below](#bundled-fonts-2026-12-27).
    - **The app defaults use bundled fonts**, so the preview is exact on every device.
 2. **Fonts are embedded in the exported PPT**, so it looks right on any church PC without installing anything. Most PPT libraries can't do this, so it needs a **prototype**, tested on PowerPoint for Windows with Kannada and Devanagari fonts.
 3. **Fallbacks** if embedding isn't reliable:
@@ -17,6 +14,19 @@ The preview matches the PPT only if the browser and PowerPoint use the same font
    - **Nirmala UI** offered as a font choice, which every Windows 10 and 11 PC has. It's also what PowerPoint on Windows falls back to for Kannada and Devanagari today, so it's the look churches already know. Exact preview on Windows, close elsewhere.
 4. **Custom fonts** (installed by the user): allowed, with a warning. Chrome and Edge can list installed fonts with the user's permission. If the device showing the preview doesn't have the font, measuring isn't reliable and the warning says so.
 5. **The same bundled fonts are used for the PDF download**.
+
+## Bundled fonts (2026-12-27)
+
+Three fonts for each script: **Noto Sans** (the default), **Noto Serif**, and **Anek** as the display-style font.
+
+- **Scripts:** English, Kannada, Devanagari (Hindi, Marathi, Nepali, Konkani, Sanskrit), Tamil, Telugu, Malayalam, Bengali (and Assamese), Gujarati, Gurmukhi (Punjabi), Odia. Kannada and Hindi are the priority; the others were simple to add at the same time.
+- **Regular and bold** for all. **Italic** only for Noto Sans and Noto Serif in English: Indian scripts have no italic files, so browsers and PowerPoint slant the upright letters.
+- **Every font includes English letters, digits and punctuation**, so a line like "ಯೇಸು, (x2)!" needs no second font.
+- The font picker offers **the fonts for the version's script**.
+- Listed in `packages/core/src/fonts/catalogue.ts`; the files are in `apps/web/public/fonts`, fetched and checked by `scripts/fetch-fonts.py`. About 17 MB in all, but a browser downloads only the ones on the slides.
+- **Slides use their own CSS names** ("Slide Noto Sans"), so they are drawn and measured with the files the PPT embeds, not with the screen's copy of Noto Sans or one installed on the computer.
+- **For live display (Phase 2):** fonts load when first drawn, so all of a presentation's fonts must be loaded before presenting, to work without internet.
+- **Later:** Urdu, which is written right to left and needs changes to the editor and slide layout too; Santali and Manipuri scripts.
 
 ## Embedding prototype result (2026-12-12)
 

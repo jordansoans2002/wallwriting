@@ -467,3 +467,33 @@ test('lower thirds: lines per slide, stacked together and a band', async ({ page
   await every.click()
   await expect(song.getByRole('button', { name: 'Reset: Lines per slide' })).toBeVisible()
 })
+
+test('slides use the bundled fonts, and each version offers fonts for its script', async ({
+  page,
+}) => {
+  /** Slide fonts the browser has downloaded, by CSS name. */
+  const loaded = () =>
+    page.evaluate(() =>
+      [...document.fonts]
+        .filter((f) => f.status === 'loaded' && f.family.includes('Slide '))
+        .map((f) => f.family.replace(/["']/g, '')),
+    )
+  await expect.poll(loaded).toContain('Slide Noto Sans Kannada')
+  expect(await loaded()).not.toContain('Slide Anek Kannada')
+
+  await page
+    .getByRole('navigation', { name: 'Right panels' })
+    .getByRole('button', { name: 'Song settings' })
+    .click()
+  await page
+    .locator('#panel-song-settings')
+    .getByRole('combobox', { name: 'Kannada: Font' })
+    .click()
+  await expect(page.getByRole('option')).toHaveText([
+    'Noto Sans Kannada',
+    'Noto Serif Kannada',
+    'Anek Kannada',
+  ])
+  await page.getByRole('option', { name: 'Anek Kannada' }).click()
+  await expect.poll(loaded).toContain('Slide Anek Kannada')
+})

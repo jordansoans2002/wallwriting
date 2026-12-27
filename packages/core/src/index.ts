@@ -136,6 +136,13 @@ export {
   type SongLayoutOptions,
 } from './slides/song'
 export {
+  BUNDLED_FONTS,
+  bundledFont,
+  fontFilePath,
+  fontsForScript,
+  type BundledFont,
+} from './fonts/catalogue'
+export {
   writePptx,
   type Colour,
   type FontEmbedding,
