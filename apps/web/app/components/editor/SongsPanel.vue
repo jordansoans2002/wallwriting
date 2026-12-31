@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { SongItem } from '@wallwriting/core'
+import { VueDraggable } from 'vue-draggable-plus'
+import { shownVersionNames } from '~/lib/song-label'
 import { useEditorStore } from '~/stores/editor'
+import { useExportStore } from '~/stores/export'
 
 const { t } = useI18n()
 const toast = useToast()
 const editor = useEditorStore()
-// Picking or adding a song: the phone drawer closes to show it.
+const exporter = useExportStore()
+// Picking, adding or exporting a song: the phone drawer closes.
 const emit = defineEmits<{ picked: [] }>()
 
 function pick(id: string) {
@@ -24,10 +28,7 @@ function titleOf(item: SongItem) {
 }
 
 function versionsOf(item: SongItem) {
-  const names = item.shownVersions
-    .map((id) => item.song.versions.find((v) => v.id === id)?.name)
-    .filter(Boolean)
-  return names.length ? names.join(' + ') : t('songs.chooseVersions')
+  return shownVersionNames(item) || t('songs.chooseVersions')
 }
 
 function remove(item: SongItem) {
@@ -39,7 +40,13 @@ function remove(item: SongItem) {
   })
 }
 
-function menu(item: SongItem): DropdownMenuItem[][] {
+function exportSong(item: SongItem) {
+  emit('picked')
+  exporter.start(editor.presentation, item.id)
+}
+
+// Dragging by the handle, or Move up and Move down for the keyboard.
+function menu(item: SongItem, index: number): DropdownMenuItem[][] {
   return [
     [
       {
@@ -47,7 +54,25 @@ function menu(item: SongItem): DropdownMenuItem[][] {
         icon: 'i-lucide-copy',
         onSelect: () => editor.duplicateSong(item.id),
       },
-      { label: t('songs.exportSong'), icon: 'i-lucide-download', disabled: true },
+      {
+        label: t('songs.exportSong'),
+        icon: 'i-lucide-download',
+        onSelect: () => exportSong(item),
+      },
+    ],
+    [
+      {
+        label: t('songs.moveUp'),
+        icon: 'i-lucide-arrow-up',
+        disabled: index === 0,
+        onSelect: () => editor.moveSong(item.id, index - 1),
+      },
+      {
+        label: t('songs.moveDown'),
+        icon: 'i-lucide-arrow-down',
+        disabled: index === editor.items.length - 1,
+        onSelect: () => editor.moveSong(item.id, index + 1),
+      },
     ],
     [
       {
@@ -65,7 +90,22 @@ function menu(item: SongItem): DropdownMenuItem[][] {
   <div class="flex h-full w-full min-w-0 flex-col bg-muted/40">
     <EditorPanelHeader :title="t('panels.songs')" />
 
-    <ol class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
+    <p v-if="editor.items.length === 0" class="flex-1 p-6 text-center text-sm text-muted">
+      {{ t('songs.none') }}
+    </p>
+    <!-- Only the handle drags, so the list still scrolls by touch. The app draws
+         the dragged song itself, to look the same in every browser. -->
+    <VueDraggable
+      v-else
+      v-model="editor.presentation.items"
+      tag="ol"
+      handle=".drag-handle"
+      :animation="150"
+      :force-fallback="true"
+      ghost-class="opacity-40"
+      class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 select-none"
+      :aria-label="t('panels.songs')"
+    >
       <li
         v-for="(item, index) in editor.items"
         :key="item.id"
@@ -76,11 +116,12 @@ function menu(item: SongItem): DropdownMenuItem[][] {
             : 'border-default bg-default hover:bg-elevated/60'
         "
       >
-        <UIcon
-          name="i-lucide-grip-vertical"
-          class="ml-1 size-4 shrink-0 cursor-grab text-dimmed"
-          :aria-label="t('songs.dragToReorder')"
-        />
+        <span
+          class="drag-handle flex w-6 shrink-0 cursor-grab touch-none items-center justify-center self-stretch text-dimmed pointer-coarse:w-10"
+          :title="t('songs.dragToReorder')"
+        >
+          <UIcon name="i-lucide-grip-vertical" class="size-4" />
+        </span>
         <button
           type="button"
           class="flex min-w-0 flex-1 cursor-pointer flex-col items-start py-2 pl-1 text-left focus-visible:outline-none"
@@ -92,7 +133,7 @@ function menu(item: SongItem): DropdownMenuItem[][] {
           </span>
           <span class="w-full truncate text-xs text-muted">{{ versionsOf(item) }}</span>
         </button>
-        <UDropdownMenu :items="menu(item)" :content="{ align: 'end' }">
+        <UDropdownMenu :items="menu(item, index)" :content="{ align: 'end' }">
           <UButton
             icon="i-lucide-ellipsis"
             color="neutral"
@@ -102,10 +143,7 @@ function menu(item: SongItem): DropdownMenuItem[][] {
           />
         </UDropdownMenu>
       </li>
-      <li v-if="editor.items.length === 0" class="p-4 text-center text-sm text-muted">
-        {{ t('songs.none') }}
-      </li>
-    </ol>
+    </VueDraggable>
 
     <div class="shrink-0 p-2">
       <UButton
@@ -121,3 +159,12 @@ function menu(item: SongItem): DropdownMenuItem[][] {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* The song being dragged: solid, so the songs under it don't show through. */
+.sortable-drag {
+  background-color: var(--ui-bg);
+  box-shadow: var(--shadow-lg);
+  opacity: 1 !important;
+}
+</style>

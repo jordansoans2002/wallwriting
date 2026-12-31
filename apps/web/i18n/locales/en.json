@@ -118,7 +118,9 @@
     "remove": "Remove",
     "removed": "“{title}” removed",
     "none": "No songs yet. Add one to start.",
-    "dragToReorder": "Drag to reorder"
+    "dragToReorder": "Drag to reorder",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "editor": {
     "titleLabel": "Song",
@@ -170,6 +172,7 @@
       "lines-differ": "Line counts differ: not split",
       "group-size": "Lines per slide not a multiple of the group"
     },
+    "notShown": "This stanza isn’t in the presentation",
     "empty": "No slides yet"
   },
   "settings": {
@@ -320,5 +323,26 @@
     "wholeSong": "Whole song",
     "saveSong": "Save song to {library}",
     "saveSongOptions": "Choose where to save"
+  },
+  "export": {
+    "title": "Export PPT",
+    "songTitle": "Export this song",
+    "hint": "Check the songs before downloading.",
+    "fileName": "File name",
+    "defaultName": "Lyrics",
+    "nameNeeded": "The file needs a name.",
+    "songs": "Songs in the PPT",
+    "slides": "no slides | {n} slide | {n} slides",
+    "slideWarning": "{warning} ({n} slide) | {warning} ({n} slides)",
+    "missingFont": "“{font}” must be installed on the computer showing the PPT.",
+    "leftOut": {
+      "no-versions": "Left out: no versions chosen.",
+      "empty": "Left out: nothing to show."
+    },
+    "closeNotExact": "The PPT matches the preview closely, not exactly: PowerPoint may wrap lines differently.",
+    "failed": "The PPT couldn't be made. Check the internet connection and try again.",
+    "done": "Exported “{name}”",
+    "export": "Export",
+    "exportAnyway": "Export anyway"
   }
 }

@@ -66,3 +66,51 @@ test('the top bar shows the presentation name; Library is in the ☰ drawer', as
   await drawer.getByRole('tab', { name: 'Presentations' }).tap()
   await expect(drawer.getByText('Youth night')).toBeVisible()
 })
+
+test('exports a PPT from the top bar', async ({ page }) => {
+  await page.getByRole('button', { name: 'Export', exact: true }).tap()
+  const dialog = page.getByRole('dialog', { name: 'Export PPT' })
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: /^Export/ }).tap()
+  expect((await download).suggestedFilename()).toBe('Lyrics.pptx')
+})
+
+test('songs are reordered by touch in the drawer', async ({ page }) => {
+  await page.getByRole('button', { name: 'Presentations and songs' }).tap()
+  const songs = page.getByRole('dialog').getByRole('listitem')
+  await expect(songs).toHaveCount(4)
+  // Let the drawer finish sliding in before measuring.
+  await page.waitForTimeout(500)
+  const from = (await songs.nth(0).locator('.drag-handle').boundingBox())!
+  const to = (await songs.nth(1).boundingBox())!
+  const x = from.x + from.width / 2
+  const start = from.y + from.height / 2
+  const end = to.y + to.height * 0.8
+
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x, y }] })
+  await touch('touchStart', start)
+  for (let i = 1; i <= 15; i++) {
+    await touch('touchMove', start + ((end - start) * i) / 15)
+    await page.waitForTimeout(20)
+  }
+  await touch('touchEnd')
+
+  await expect(songs.nth(0)).toContainText('यीशु मेरा चरवाहा')
+  await expect(songs.nth(1)).toContainText('ಯೇಸು ನನ್ನ ಬೆಳಕು')
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('tapping a slide shows its lines in both versions, the hidden one when opened', async ({
+  page,
+}) => {
+  const slide = page.getByRole('region', { name: 'Preview' }).locator('figure').nth(6)
+  await slide.tap()
+  await expect(slide).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('.cm-lyrics-highlight', { hasText: 'ಆತನ ಪ್ರೀತಿ' })).toBeInViewport()
+
+  await page.getByRole('tab', { name: /2nd/ }).tap()
+  const second = page.locator('.cm-lyrics-highlight', { hasText: 'His love is boundless' })
+  await expect(second).toBeInViewport({ ratio: 1 })
+})

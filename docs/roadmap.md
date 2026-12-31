@@ -20,18 +20,21 @@ This file covers what gets built, and in what order. What each feature does is d
 Rebuilds what the current app does, on the new design. Songs are typed or pasted in.
 
 **Start with** (tech decisions in [tech/](tech/README.md)):
-1. **Repo setup:** pnpm workspace with `packages/core` and `apps/web` (Nuxt), linting, tests and CI ([framework.md](tech/framework.md), [code-quality.md](tech/code-quality.md)). *Done; Playwright added 2026-12-13 (smoke tests on pull requests); staging deploy still to add.*
+1. **Repo setup:** pnpm workspace with `packages/core` and `apps/web` (Nuxt), linting, tests and CI ([framework.md](tech/framework.md), [code-quality.md](tech/code-quality.md)). *Done; Playwright added 2026-12-13 (smoke tests on pull requests) and staging and production deploys 2026-12-14.*
 2. **Typing test:** a CodeMirror page tested with Gboard and the Windows and Mac Kannada and Hindi keyboards ([lyrics-editor.md](tech/lyrics-editor.md#typing-test-first-task-of-phase-1)). *Done: going ahead with CodeMirror.*
 3. **PPT milestone:** one slide of Kannada text with an embedded Noto font, opening cleanly in PowerPoint on Windows ([ppt-generation.md](tech/ppt-generation.md#managing-the-risk), [fonts.md](tech/fonts.md)). *Done: fonts embedded as EOT work ([result](tech/fonts.md#embedding-prototype-result-2026-12-12)).*
 4. **Wireframes** of the main screens ([ui.md](tech/ui.md#visual-design)). *Done 2026-12-12: editor, settings, export, phone, live display and reader agreed ([ui.md § Screen layout](tech/ui.md#screen-layout)). No separate Nuxt mockup.*
 5. **Next:**
    - **PPT export discussion.** *Done 2026-12-12:* slide order with blanks at start and end, one section per song, speaker notes, text box background, fades in Phase 1, which fonts are embedded ([export.md](features/export.md), [ppt-generation.md](tech/ppt-generation.md), [fonts.md](tech/fonts.md)).
    - **Build the editor frame** in Nuxt UI from the wireframes, with sample songs, and review the look (colours, dark mode) on it. Then add the Phase 1 features below to it. *Done 2026-12-13 on `feature/editor-frame`: desktop and phone layouts, look decided ([ui.md § Look](tech/ui.md#look)); Playwright smoke tests in CI.*
+   - **Slide fonts.** *Done 2026-12-27:* three fonts for each of 10 scripts ([fonts.md](tech/fonts.md#bundled-fonts-2026-12-27)).
+   - **PPT export.** *Built 2026-12-27:* the file (slide order, sections, speaker notes, fades, embedded fonts), the export summary and the export buttons. Still to test in PowerPoint on Windows.
+   - **Preview linked to the lyrics.** *Built 2026-12-31:* the preview follows the cursor, and clicking a slide scrolls the lyrics to it ([preview.md](features/preview.md#cursor-and-click)).
 
 Items 2 and 3 are the riskiest assumptions, so they come first.
 
 - Song editor: titles, versions, section labels with a Detect sections button, break rules, chorus repeat ([song-editor.md](features/song-editor.md), [songs.md](features/songs.md))
-- Presentation: song list, add, reorder, remove, duplicate, title bar (typing only, no search yet), version selection with neighbour matching, stanza selection ([presentations.md](features/presentations.md))
+- Presentation: song list, add, reorder, remove, duplicate, title bar (typing only, no search yet), version selection, stanza selection ([presentations.md](features/presentations.md))
 - Slides: splitting rules, stacked / side-by-side / line-by-line layouts, styling ([slides.md](features/slides.md))
 - Lines per slide, stacked together, and band / box text backgrounds for lower thirds on a livestream ([slides.md](features/slides.md#splitting-lyrics-into-slides)) *(added 2026-12-15)*
 - Settings: four levels (with where each value comes from, and reset), app defaults, the user's own presets, text settings by position, last-used settings ([settings.md](features/settings.md))
@@ -55,6 +58,7 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - App library: songs, songbooks with short codes and numbers, tags, permission status
 - Editors save songs (save each version's lyrics, song settings and song details separately / save as new); simple song history
 - Search (titles, numbers, singer, lyrics); title-bar search in presentations
+- Matching versions with neighbouring songs when a song is added ([presentations.md](features/presentations.md#versions-shown)) *(moved from Phase 1 on 2026-12-27: until songs come from the library, new songs start empty and have nothing to match)*
 - Library presets, with a default preset
 - Reader mode (the landing page): browse, search, song page, Slide view (with one-line option), recently viewed, add to presentation, share link, download PDF ([reader.md](features/reader.md))
 - Report a song, needs-review list, takedown email

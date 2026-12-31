@@ -56,6 +56,7 @@ export {
   type LineInfo,
 } from './lyrics/lines'
 export { detectSections, type DetectResult } from './lyrics/detect'
+export { slidesAtLine, type SlidesAtLine } from './lyrics/cursor'
 export {
   breakRulesFrom,
   breakRulesOf,
@@ -131,10 +132,35 @@ export {
 } from './slides/fit'
 export {
   layoutSong,
+  slideWarnings,
   type LaidOutSlide,
   type LaidOutSong,
+  type SlideWarning,
   type SongLayoutOptions,
 } from './slides/song'
+export {
+  BUNDLED_FONTS,
+  bundledFont,
+  fontFilePath,
+  fontsForScript,
+  type BundledFont,
+} from './fonts/catalogue'
+export {
+  layoutPresentation,
+  type LaidOutPresentation,
+  type LeftOutReason,
+  type PresentationLayoutOptions,
+  type PresentationSlide,
+  type PresentationSong,
+} from './slides/presentation'
+export {
+  FADE_MS,
+  fontsUsed,
+  presentationPptx,
+  type FontFile,
+  type FontsUsed,
+  type PresentationPptxOptions,
+} from './pptx/presentation'
 export {
   writePptx,
   type Colour,
@@ -142,6 +168,7 @@ export {
   type FontStyle,
   type PptxDocument,
   type PptxFont,
+  type PptxSection,
   type PptxShape,
   type PptxSlide,
   type PptxTextBox,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SlideBox, SlideLayout } from '@wallwriting/core'
+import { slideFontFamily } from '~/lib/slide-fonts'
 
 // One slide, drawn from the layout core worked out (docs/tech/slide-rendering.md):
 // at its size in points, one CSS pixel per point, then scaled to the width given.
@@ -20,7 +21,7 @@ function boxStyle(box: SlideBox) {
     textAlign: box.align,
     backgroundColor: box.background ? `#${box.background}` : undefined,
     color: `#${box.colour}`,
-    fontFamily: `'${box.font}', 'Noto Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', sans-serif`,
+    fontFamily: slideFontFamily(box.font),
     fontSize: `${box.size}px`,
     lineHeight: `${box.lineSpacing}px`,
     fontWeight: box.bold ? 700 : 400,

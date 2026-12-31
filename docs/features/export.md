@@ -14,6 +14,8 @@ Available to everyone, no sign-in.
   - The blank between songs comes **before** the next song's title slide, so the title appears just before the song.
   - The "blank slide between songs" option also adds a blank at the **start** (the slide show can be started before the service) and at the **end** (PowerPoint doesn't drop to "End of slide show" and then the editing window).
   - The same for every song; no per-song exceptions for now.
+  - Blank slides use the presentation's background, even next to a song with its own.
+- **Left out:** songs with no versions chosen, and songs with nothing to show. A song with a title but no lyrics still gets its title slide.
 - **One PowerPoint section per song**, named with the title-bar text, holding its title slide and slides, so the operator can find songs in the slide list and in presenter view's "See all slides".
   - A blank between songs goes at the end of the previous song's section. The blank at the start goes at the start of the first song's section.
   - No hidden title boxes for PowerPoint's "Go to slide" list.
@@ -51,7 +53,7 @@ The user can go back or export anyway.
 
 ## File name
 
-- A **generic default** ("Lyrics", "Lyrics – Stage"), editable in the export summary.
+- The **presentation's name** when it has one ([presentations.md](presentations.md#name)), otherwise a **generic default** ("Lyrics", "Lyrics – Stage"). A single song uses its title. Editable in the export summary. *(Settled 2026-12-27.)*
 - Many browsers save straight to Downloads without asking, so the name is set in the app.
 
 ## Later
