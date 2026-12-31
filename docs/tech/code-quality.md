@@ -25,6 +25,7 @@
 
 - On every push to `main` and every pull request: install, lint, type-check, unit tests, build.
 - On pull requests: Playwright tests, screenshots and PPT validation too.
+- Each main step is its own job, so it shows separately on the pull request. A last job, `check`, passes only if none of them failed; it's the one the branch rule on `main` requires.
 - **Dependabot** for dependency updates.
 
 ## Not included
