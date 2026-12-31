@@ -81,6 +81,17 @@ Decided 2026-12-12, from the wireframes ([canvas](https://claude.ai/artifact/HQy
 - **Behaviour is the same on every screen size** (menus, delete with undo, saving, minimise); only the layout changes. Double-click becomes double-tap, and hover hints show on tap.
 - **Resizable panels:** the song list width and the split between lyrics and preview.
 
+## Service slides
+
+Agreed 2026-12-31, from the wireframes ([canvas](https://claude.ai/artifact/HQyhUfBQ5c8UEZSo2n5WVV), bottom rows). Built in Phase 2. What they do is in [service-slides.md](../features/service-slides.md).
+
+- **Slides tab** on the left edge, under Songs. Its panel lists each slide's **name**, with its **details** below (each box's name as a small label, then its text with the prefix locked at the front) and its position, then **Add slide**, and **Clear details** at the bottom. Each slide has a ⋯ menu: duplicate, reset to preset, remove.
+- **Clicking a slide opens it in place of the lyrics**, with its name in a bar above, where a song has its title bar. The preview strip and the Song details tab are hidden meanwhile. If **Song settings** is open on the right, it switches to **Slide settings**; clicking a song switches both back.
+- **Slide settings**, laid out like Song settings: the slide's position and background, then each text box's name, text, whether it changes each week, prefix, font, size, colour, style and alignment. Text can be typed here or in the Slides panel; they're the same details.
+- Slides with a position also show in the **Songs** list as thin rows between the songs, and can be dragged there.
+- **Operator view:** a **Slides section at the bottom left**, under the Songs or Presentations panel, always shows every slide as a thumbnail. Its top edge can be dragged to resize it. A single click selects a slide, to change its details in Slide settings; double-click shows it, and red marks the one on screen. It replaces the Slides tab there. Hidden when the preset has no slides.
+- **Clear songs and details** is in the presentation's ⋯ menu, next to Clear songs.
+
 ## Open questions
 
 Small points left open during wireframing, to settle while building:

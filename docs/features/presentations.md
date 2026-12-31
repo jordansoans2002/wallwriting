@@ -50,7 +50,8 @@
 
 **Reusing a presentation**
 - Many churches will **reuse one presentation every week** instead of making a new one: it keeps the look, and stays within the limit.
-- **Clear songs:** removes every song and keeps the presentation's settings.
+- **Clear songs:** removes every song and keeps the presentation's settings, and the details filled in on its service slides.
+- **Clear songs and details:** also removes the service slides' details and positions, and keeps the settings ([service-slides.md](service-slides.md)). *(Added 2026-12-31, comes with service slides.)*
 - **Duplicate presentation:** to prepare next week while this week's is still needed.
 - Library presets stay ([settings.md](settings.md#presets)). They're **optional**: a church can rely on reusing its presentation instead. Presets still give the church's look to presentations built on the spot, and only editors can change them.
 
@@ -80,7 +81,7 @@ The **Presentations** panel has two sections:
 - A presentation is a **list of items**. At first the only item type is a **song**, but the design must leave room for other types.
 - **Later item types:**
   - **Bible passage** ([bible.md](bible.md));
-  - **announcement / custom text slide** (welcome, prayer, notices).
+- **Service slides** (scripture reading, welcome, prayer, notices) have their own list, and can optionally be given a position among the songs ([service-slides.md](service-slides.md)).
 - **Maybe later:** blank, black or logo slides placed anywhere; images or video. (A blank slide *between songs* is already a preset option.)
 
 ## Building the presentation
