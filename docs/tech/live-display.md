@@ -19,6 +19,7 @@ How the app shows slides on another screen. What it does is in [../features/live
 The logic is in **core** (`packages/core/src/live/`), so the desktop app and the phone remote can use the same rules.
 
 - **Finding the place after an edit.** Slides are worked out again on every change, so a slide's number means nothing after one. The app compares the song's slides now with those when the slide was shown: what's unchanged at the start and end keeps its place, and the slide on screen is looked for in what's left. If it was deleted, Next goes to the slide that followed it. If its whole song was removed, Next goes to the song after it.
+- **A service slide brought up out of turn** is kept beside the place in the presentation, not instead of it, so Next and Previous know where to go on.
 - **Update display** is lit when the slide on screen would look different if shown again.
 
 ## Opening full-screen on a chosen screen

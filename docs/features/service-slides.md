@@ -57,20 +57,22 @@ Slides for the parts of a service that aren't songs, e.g. the scripture reading 
 
 ## Position
 
-*(Settled 2026-12-31, after trying a position dropdown, and one list with everything on it.)*
+*(Settled 2026-12-31, after trying a position dropdown, and one list with everything on it. The line for slides that aren't placed was added 2027-01-01.)*
 
 - **The Songs list shows the slides among the songs, by name only.** Dragging there is the only way to place a slide, with **Move up** and **Move down** in the ⋯ menu for the keyboard. The place is saved with the presentation.
-- **A preset's slides begin at the end**, after the last song, in the preset's order. So does a new slide. Songs added at the end go before them.
+- **A slide has no place until the user gives it one.** The Songs list ends with a line, **Not placed**, with those slides below it. Dragging a slide above the line places it, after the last song too; dragging it back below takes it out of the order. A song can't go below the line.
+- **A preset's slides begin below the line**, in the preset's order. So do a new slide and a duplicate.
+- Slides that aren't placed are **still part of this service**: they can be shown at any time while presenting, and are exported at the end of the PPT. Only **Next** skips them.
 - **Only what's dragged moves.** Any number of slides can sit between two songs, and moving or removing a song leaves the slides where they are.
-- **Hiding** a slide leaves it out of this service: it isn't in the Songs list or the PPT. The Slides panel **always shows every slide**, the hidden ones greyed out but still possible to fill in. Shown again, a slide goes back to the place it had, or to the end if the song it followed is gone.
+- **Hiding** a slide leaves it out of this service: it isn't in the Songs list or the PPT. The Slides panel **always shows every slide**, the hidden ones greyed out but still possible to fill in. Shown again, a slide goes back to the place it had, or below the line if it had none or the song it followed is gone.
 - **Update "…"** also keeps the order the slides are in, for next time; where the songs were, and what was hidden, isn't kept.
 - The **export popup only shows the order**, and which slides are hidden.
 
 ## Clearing and switching
 
-- **Clear songs** removes only the songs. The slides stay in their order, with their details.
+- **Clear songs** removes only the songs. The slides stay, with their details. Those placed before the first song keep their place; the others are no longer placed.
 - **Clear details**, at the bottom of the Slides panel, empties the text of every box that changes each week. Prefixes and other boxes stay.
-- **Clear songs and details**, in the presentation's ⋯ menu, removes the songs, details and duplicates, and puts every slide back at the end, ready for the next service. The preset and its slides stay.
+- **Clear songs and details**, in the presentation's ⋯ menu, removes the songs, details and duplicates, and leaves no slide placed or hidden, ready for the next service. The preset and its slides stay.
 - **Reset to preset**, on a slide, undoes this presentation's changes to its design and prefixes. The details stay.
 - All of these have Undo in the notice, as elsewhere.
 - **Changing a prefix** or the design applies to this presentation, and stays when details are cleared. **Update "…"** in the preset picker saves it to the preset, as for any setting ([settings.md](settings.md#presets)).
@@ -78,16 +80,16 @@ Slides for the parts of a service that aren't songs, e.g. the scripture reading 
 
 ## Showing them
 
-- Any slide can be brought up at any time while presenting. **Next** then carries on from where the presentation was.
-- **Next** follows the order: slides in the service are reached in their place, and hidden slides are skipped.
+- Any slide can be brought up at any time while presenting. **Next** then carries on from where the presentation was: it shows what would have come next, and **Previous** goes back to the slide that was on screen. If the slide was next anyway, it's simply its turn. *(Built 2027-01-01.)*
+- **Next** follows the order: placed slides are reached in their place. Hidden slides, and slides that aren't placed, are skipped.
 - A slide with a box that isn't filled in is **marked in the operator view**, e.g. "Reader isn't filled in". No popup, so nothing interrupts the operator. It can still be shown.
-- **In the operator view, all the slides have their own section**, hidden or not, so a slide can be brought up again without finding the song it follows. Slides in the service also show in the slide list, in their place.
-- **Fixing a detail while presenting:** a single click selects the slide, and its text can be changed in Slide settings. If the slide is on screen, the change waits for **Update display**, as with lyrics ([live-display.md](live-display.md#presenting-from-the-editor)).
+- **In the operator view, all the slides have their own section**, hidden or not, so a slide can be brought up again without finding the song it follows. Placed slides also show in the slide list, **in the row of the song they follow**, with their name and a dashed border; those before the first song are at the start of its row. They have no heading of their own, as each is a single slide. Slides that aren't placed are only in the section. *(2027-01-01)*
+- **Fixing a detail while presenting:** the pencil beside the slide's name opens Slide settings, where its text can be changed. If the slide is on screen, the change waits for **Update display**, as with lyrics ([live-display.md](live-display.md#presenting-from-the-editor)).
 
 ## Exporting them
 
 - One option for the whole set: **Export slides with PPT**. When it's off, the PPT has only the songs.
-- When it's on, slides are exported in their place, except the **hidden** ones.
+- When it's on, placed slides are exported in their place, and the ones that aren't placed **at the end**, in the order they're listed. **Hidden** ones are left out.
 - With "blank slide between songs" on, a slide **counts like a song**: it gets a blank before it, and so does the song after it. Two slides in a row have no blank between them.
 - Each slide gets its own **PowerPoint section**, named after the slide.
 - The preset's footer and section labels don't appear on them.
@@ -104,7 +106,9 @@ Slides for the parts of a service that aren't songs, e.g. the scripture reading 
 
 ## Dropped
 
-- Requiring a position to be chosen for every slide before exporting or picking one from a dropdown (they start at the end, and are dragged).
+- Requiring a position to be chosen for every slide before exporting or picking one from a dropdown (they begin without a place, and are dragged).
+- Starting every slide after the last song (Next went through slides nobody had placed).
+- A heading for each service slide in the operator view's slide list (there may be many, each with a single slide).
 - One panel for songs and slides, with the details on cards between the songs (the details are easier to fill in on their own).
 - Choosing for each slide whether it's exported (one option for the whole set instead).
 - Places among the songs saved in the preset (they change with the number of songs).

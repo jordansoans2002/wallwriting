@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
   layoutPresentation,
+  layoutServiceSlides,
+  livePlace,
   LIVE_START,
   needsUpdate,
   placeOf,
   sectionSlide,
+  showAside,
   showSlide,
+  slideOnScreen,
   stepItem,
   stepSlide,
   updateShown,
   visibleLayout,
   type LiveState,
   type PartialSettings,
+  type Presentation,
+  type ServiceSlide,
   type SongItem,
 } from '../src'
 
@@ -169,5 +175,72 @@ describe('edits while presenting', () => {
   it('follows its song when the songs are reordered', () => {
     const now = slidesOf([song('b', B), song('a', A)])
     expect(where(at(3), now)).toBe(5)
+  })
+})
+
+describe('a service slide brought up out of turn', () => {
+  const service = (name: string, details: ServiceSlide['details'] = {}): ServiceSlide => ({
+    id: name,
+    presetSlideId: null,
+    duplicate: false,
+    changed: false,
+    design: {
+      id: name,
+      name,
+      image: null,
+      boxes: [
+        {
+          ...{ id: 'reader', name: 'Reader', x: 0.1, y: 0.1, width: 0.8, height: 0.2 },
+          ...{ weekly: true, text: '', prefix: 'Read by', size: 40, colour: 'FFFFFF' },
+          ...{ bold: false, italic: false, align: 'center', anchor: 'middle' },
+        },
+      ],
+    },
+    details,
+    position: { after: 'a', order: 0 },
+    hidden: true,
+  })
+  const presentation = (details?: ServiceSlide['details']): Presentation => ({
+    id: 'p',
+    name: '',
+    items: [song('a', A), song('b', B)],
+    serviceSlides: [service('reading', details)],
+  })
+  const services = layoutServiceSlides(presentation())
+
+  it('is laid out even when it is hidden from the service', () => {
+    expect(services.map((s) => s.itemId)).toEqual(['reading'])
+    const { slides: placed } = layoutPresentation(presentation())
+    expect(placed.some((s) => s.kind === 'service')).toBe(false)
+  })
+
+  it('leaves the presentation where it was', () => {
+    const aside = showAside({ ...at(3), textCleared: true }, services[0]!)
+    expect(slideOnScreen(aside)?.itemId).toBe('reading')
+    expect(visibleLayout(aside)).toEqual(services[0]!.layout)
+    expect(livePlace(aside, slides)).toEqual({ at: null, previous: 3, next: 4 })
+    const next = stepSlide(aside, slides, 1)
+    expect(next.aside).toBeNull()
+    expect(where(next)).toBe(4)
+    expect(where(stepSlide(aside, slides, -1))).toBe(3)
+    expect(where(stepItem(aside, slides, 1))).toBe(9)
+    expect(where(stepItem(aside, slides, -1))).toBe(0)
+  })
+
+  it('starts the presentation after it, when nothing was shown yet', () => {
+    expect(where(stepSlide(showAside(LIVE_START, services[0]!), slides, 1))).toBe(0)
+  })
+
+  it('waits for Update display when a detail is filled in', () => {
+    const aside = showAside(at(3), services[0]!)
+    const filled = layoutServiceSlides(presentation({ reader: 'ಥಾಮಸ್' }))
+    expect(needsUpdate(aside, slides, services)).toBe(false)
+    expect(needsUpdate(aside, slides, filled)).toBe(true)
+    const updated = updateShown(aside, slides, filled)
+    expect(visibleLayout(updated)).toEqual(filled[0]!.layout)
+    expect(livePlace(updated, slides).next).toBe(4)
+    // Removed meanwhile: it stays on screen.
+    expect(updateShown(aside, slides, [])).toEqual(aside)
+    expect(needsUpdate(aside, slides, [])).toBe(false)
   })
 })

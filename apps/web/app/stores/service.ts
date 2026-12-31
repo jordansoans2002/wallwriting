@@ -161,7 +161,7 @@ export const useServiceStore = defineStore('service', () => {
     }
   }
 
-  /** Adds a slide with one text box, at the end, and opens it. */
+  /** Adds a slide with one text box, not placed yet, and opens it. */
   function addSlide() {
     const names = slides.value.map((s) => s.design.name)
     const id = newId()
@@ -183,14 +183,11 @@ export const useServiceStore = defineStore('service', () => {
         position: null,
       },
     ])
-    editor.insertAfter(id, null)
     open(id, added.id)
   }
   function duplicate(id: string) {
     const copy = newId()
     editor.changeServiceSlides((all) => duplicateServiceSlide(all, id, copy))
-    // A copy of a hidden slide goes last.
-    editor.insertAfter(copy, id)
     open(copy)
   }
   /** Removes a slide; returns a function that puts it back. */

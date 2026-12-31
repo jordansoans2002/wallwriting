@@ -48,9 +48,9 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 ### Phase 2: Live display
 - Display windows with a screen picker, one-screen mode ([live-display.md](features/live-display.md)) *Built 2027-01-01*
 - Presenting from the editor; controls, black screen, clear text, jump to section; fade option *Built 2027-01-01*
-- Operator view; add a song while presenting
+- Operator view; adding a song in the editor while presenting *Built 2027-01-01*
 - Reload safety: the installed website reopens without internet; a reload restores the current presentation
-- Service slides in the live display: the Slides section in the operator view, showing a slide at any time, and Next following the order ([service-slides.md](features/service-slides.md#showing-them))
+- Service slides in the live display: the Slides section in the operator view, showing a slide at any time, and Next following the order ([service-slides.md](features/service-slides.md#showing-them)) *Built 2027-01-01*
 
 **Result:** usable for a full Sunday service, from the app or from a PPT.
 

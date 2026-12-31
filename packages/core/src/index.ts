@@ -197,6 +197,7 @@ export {
 } from './fonts/catalogue'
 export {
   layoutPresentation,
+  layoutServiceSlides,
   type LaidOutPresentation,
   type LeftOutReason,
   type PresentationGroup,
@@ -207,10 +208,13 @@ export {
 export {
   LIVE_START,
   firstSlideOf,
+  livePlace,
   needsUpdate,
   placeOf,
   sectionSlide,
+  showAside,
   showSlide,
+  slideOnScreen,
   stepItem,
   stepSlide,
   updateShown,

@@ -16,6 +16,7 @@ async function present(page: Page): Promise<Page> {
   await page.getByRole('button', { name: 'Start presenting' }).click()
   const display = await popup
   await expect(bar(page).getByRole('button', { name: 'Full screen' })).toBeVisible()
+  await bar(page).getByRole('button', { name: 'Editor' }).click()
   return display
 }
 /** Shows Amazing Grace from the song list. */
@@ -180,4 +181,5 @@ test('asks before switching presentation, and keeps the slide until another is s
   await page.getByRole('dialog').getByRole('button', { name: 'Switch' }).click()
   await expect(page.getByRole('textbox', { name: 'Song' })).toHaveValue('')
   await expect(slideOn(display)).toContainText('Amazing Grace')
+  await expect(bar(page)).toContainText('Amazing Grace · Title')
 })

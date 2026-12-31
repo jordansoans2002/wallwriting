@@ -126,46 +126,80 @@ export const useEditorStore = defineStore('editor', () => {
       )
   }
 
-  /** The songs and slides in the order they're shown, without the hidden slides. */
-  const order = computed(() => presentationOrder(presentation.value).ordered)
+  const arranged = computed(() => presentationOrder(presentation.value))
+  /** The songs and placed slides in the order they're shown. */
+  const order = computed(() => arranged.value.ordered)
+  /** The slides in this service that the user hasn't placed among the songs. */
+  const unplaced = computed(() => arranged.value.unplaced)
   const orderIds = () => order.value.map((e) => (e.kind === 'song' ? e.item.id : e.slide.id))
+  const unplacedIds = () => unplaced.value.map((s) => s.id)
 
   /**
    * Puts songs and slides in the order given, by id: each stays exactly where
-   * the list shows it. Slides not in the list are hidden.
+   * the list shows it. Slides that are neither there nor in `loose` (the ones
+   * not placed) are hidden.
    */
-  function arrange(ids: string[], songs: readonly SongItem[] = items.value) {
+  function arrange(
+    ids: string[],
+    songs: readonly SongItem[] = items.value,
+    loose: string[] = unplacedIds(),
+  ) {
+    const placed = new Set(ids)
     presentation.value.items = ids.flatMap((id) => songs.find((i) => i.id === id) ?? [])
-    changeServiceSlides((all) => arrangeServiceSlides(all, ids))
+    changeServiceSlides((all) =>
+      arrangeServiceSlides(
+        all,
+        ids,
+        loose.filter((id) => !placed.has(id)),
+      ),
+    )
   }
-  /** Adds a song or slide (already in the presentation, or in `songs`) after another; at the end if that isn't in the order. */
+  /** Adds a song (already in the presentation, or in `songs`) after another entry; at the end if that isn't in the order. */
   function insertAfter(id: string, previous: string | null, songs?: readonly SongItem[]) {
     const ids = orderIds().filter((other) => other !== id)
     const at = previous === null ? -1 : ids.indexOf(previous)
     ids.splice(at < 0 ? ids.length : at + 1, 0, id)
     arrange(ids, songs)
   }
-  /** Moves a song or slide one place up (-1) or down (1). */
-  function moveEntry(id: string, by: -1 | 1) {
-    const ids = orderIds()
-    const at = ids.indexOf(id)
-    if (at < 0 || at + by < 0 || at + by >= ids.length) return
-    ids.splice(at, 1)
-    ids.splice(at + by, 0, id)
-    arrange(ids)
+  /** The list as the Songs panel has it: the order, a line (null), then the slides not placed. */
+  function moved(id: string, by: -1 | 1): (string | null)[] | null {
+    const all = [...orderIds(), null, ...unplacedIds()]
+    const at = all.indexOf(id)
+    const to = at + by
+    if (at < 0 || to < 0 || to >= all.length) return null
+    // Songs are always in the order.
+    if (all[to] === null && items.value.some((i) => i.id === id)) return null
+    all.splice(at, 1)
+    all.splice(to, 0, id)
+    return all
   }
-  /** Shows a hidden slide again, where it was. */
+  const canMove = (id: string, by: -1 | 1) => moved(id, by) !== null
+  /** Moves a song or slide one place up (-1) or down (1). Crossing the line places a slide, or takes it out. */
+  function moveEntry(id: string, by: -1 | 1) {
+    const all = moved(id, by)
+    if (all) arrangeAll(all)
+  }
+  /** Arranges the whole list, with the line in it. */
+  function arrangeAll(all: (string | null)[]) {
+    const line = all.indexOf(null)
+    const isId = (id: string | null) => id !== null
+    arrange(all.slice(0, line).filter(isId), items.value, all.slice(line).filter(isId))
+  }
+  /** Shows a hidden slide again, where it was; not placed, if it wasn't or its song is gone. */
   function showSlide(id: string) {
     const slide = serviceSlides.value.find((s) => s.id === id)
     if (!slide) return
-    const ids = orderIds().filter((other) => other !== id)
-    ids.splice(placeToShow(slide, ids, new Set(items.value.map((i) => i.id))), 0, id)
+    const ids = orderIds()
+    const at = placeToShow(slide, ids, new Set(items.value.map((i) => i.id)))
+    if (at === null) return arrange(ids, items.value, [...unplacedIds(), id])
+    ids.splice(at, 0, id)
     arrange(ids)
   }
   /** Hides a slide; returns a function that puts it back. */
   function hideSlide(id: string): () => void {
     const undo = positionsNow()
-    arrange(orderIds().filter((other) => other !== id))
+    const others = (ids: string[]) => ids.filter((other) => other !== id)
+    arrange(others(orderIds()), items.value, others(unplacedIds()))
     return undo
   }
 
@@ -177,7 +211,7 @@ export const useEditorStore = defineStore('editor', () => {
     const before = structuredClone(toRaw(presentationSettings.value))
     const slidesBefore = copyOfSlides()
     presentation.value.settings = { presetId: id, changes: {} }
-    presentation.value.serviceSlides = slidesOfPreset(id, items.value)
+    presentation.value.serviceSlides = slidesOfPreset(id)
     openSlideId.value = null
     return () => {
       presentation.value.settings = before
@@ -187,13 +221,9 @@ export const useEditorStore = defineStore('editor', () => {
   }
 
   /** A preset's service slides, ready to fill in. */
-  function slidesOfPreset(id: string | null, songs: readonly SongItem[]): ServiceSlide[] {
+  function slidesOfPreset(id: string | null): ServiceSlide[] {
     const designs = presets.byId(id)?.serviceSlides ?? []
-    return serviceSlidesFrom(
-      JSON.parse(JSON.stringify(designs)) as typeof designs,
-      newId,
-      songs.at(-1)?.id ?? null,
-    )
+    return serviceSlidesFrom(JSON.parse(JSON.stringify(designs)) as typeof designs, newId)
   }
 
   /** Saves the preset and this presentation's changes as a new preset, and chooses it. */
@@ -264,7 +294,7 @@ export const useEditorStore = defineStore('editor', () => {
   /** A blank presentation with the last used settings, and the preset's service slides. */
   async function blankWithLastUsed(): Promise<Presentation> {
     const p = blankPresentation(await lastUsedSettings())
-    p.serviceSlides = slidesOfPreset(p.settings?.presetId ?? null, p.items)
+    p.serviceSlides = slidesOfPreset(p.settings?.presetId ?? null)
     return p
   }
 
@@ -293,9 +323,13 @@ export const useEditorStore = defineStore('editor', () => {
     const wasSelected = selectedId.value
     const item = emptyItem()
     const undoPositions = positionsNow()
-    // The slides stay, in the same order, after the empty song.
-    const slideIds = order.value.flatMap((e) => (e.kind === 'service' ? [e.slide.id] : []))
-    arrange([item.id, ...slideIds], [item])
+    // Slides at the start stay there. The others lose their places with the
+    // songs, and keep their order.
+    const ids = orderIds()
+    const firstSong = order.value.findIndex((e) => e.kind === 'song')
+    const start = firstSong < 0 ? ids : ids.slice(0, firstSong)
+    const rest = ids.slice(start.length).filter((id) => !before.some((i) => i.id === id))
+    arrange([...start, item.id], [item], [...rest, ...unplacedIds()])
     selectedId.value = item.id
     return () => {
       presentation.value.items = before
@@ -308,7 +342,7 @@ export const useEditorStore = defineStore('editor', () => {
   function clearSongsAndDetails(): () => void {
     const slidesBefore = copyOfSlides()
     const undoSongs = clearSongs()
-    changeServiceSlides((all) => clearForNextService(all, items.value.at(-1)?.id ?? null))
+    changeServiceSlides((all) => clearForNextService(all))
     openSlideId.value = null
     return () => {
       undoSongs()
@@ -385,13 +419,19 @@ export const useEditorStore = defineStore('editor', () => {
 
   /**
    * Adds an empty song after the song or slide that's open, and selects it.
-   * Slides at the end stay there: with one of them open, it goes before them.
+   * Slides at the end stay there: with one of them open, or one that isn't
+   * placed, it goes after the last song.
    */
   function addSong(): SongItem {
     const item = emptyItem()
     const last = items.value.at(-1)?.id ?? null
     const slide = serviceSlides.value.find((s) => s.id === openSlideId.value)
-    const open = slide ? (slide.position?.after === last ? last : slide.id) : selectedId.value
+    const placed = slide && order.value.some((e) => e.kind === 'service' && e.slide.id === slide.id)
+    const open = !slide
+      ? selectedId.value
+      : placed && slide.position?.after !== last
+        ? slide.id
+        : last
     insertAfter(item.id, open, [...items.value, item])
     select(item.id)
     return item
@@ -602,8 +642,9 @@ export const useEditorStore = defineStore('editor', () => {
     changeServiceSlides,
     slidesOfPreset,
     order,
-    arrange,
-    insertAfter,
+    unplaced,
+    arrangeAll,
+    canMove,
     showSlide,
     hideSlide,
     blankWithLastUsed,

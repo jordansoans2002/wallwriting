@@ -9,21 +9,8 @@ defineProps<{ compact?: boolean }>()
 const { t } = useI18n()
 const live = useLiveStore()
 
-const what = computed(() => {
-  const now = live.onScreen
-  if (!now) return ''
-  const { slide } = now
-  const parts = [now.title || t('live.untitled')]
-  if (slide.kind === 'blank') parts.push(t('live.blank'))
-  if (slide.kind === 'title') parts.push(t('live.titleSlide'))
-  if (slide.kind === 'lyrics') {
-    if (slide.label) {
-      parts.push(slide.continued ? t('preview.continued', { label: slide.label }) : slide.label)
-    }
-    parts.push(t('live.position', { n: slide.number, of: now.of }))
-  }
-  return parts.join(' · ')
-})
+const { labelOf } = useLiveLabel()
+const what = computed(() => (live.onScreen ? labelOf(live.onScreen.slide) : ''))
 
 /** Buttons keep the focus out of the way, so the slide keys work after a press. */
 function released(e: MouseEvent) {
@@ -42,6 +29,18 @@ function released(e: MouseEvent) {
       {{ t('live.live') }}
     </span>
     <span class="min-w-0 truncate text-sm" role="status">{{ what }}</span>
+
+    <UFieldGroup v-if="live.mode === 'window'" size="sm">
+      <UButton
+        v-for="view in ['editor', 'operator'] as const"
+        :key="view"
+        color="neutral"
+        :variant="live.view === view ? 'solid' : 'outline'"
+        :aria-pressed="live.view === view"
+        :label="t(`live.view.${view}`)"
+        @click="((live.view = view), released($event))"
+      />
+    </UFieldGroup>
 
     <template v-if="live.mode === 'window'">
       <span v-if="!live.connected" class="flex items-center gap-2 text-sm text-warning">

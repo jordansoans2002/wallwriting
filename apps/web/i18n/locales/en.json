@@ -376,6 +376,9 @@
     "removed": "“{name}” removed",
     "actionsFor": "More actions for {name}",
     "nameLabel": "Slide name (not shown on the slide)",
+    "notPlaced": "Not placed",
+    "notPlacedHint": "Drag a slide above the line to give it a place in the service. Slides below it can still be shown at any time while presenting.",
+    "notPlacedEmpty": "Drag a slide here to take it out of the order.",
     "hidden": "Hidden",
     "hide": "Hide from this service",
     "show": "Show in this service",
@@ -428,7 +431,6 @@
     "refused": "Your browser isn't allowed to see your screens. You can allow window management in its site settings, or drag a window instead.",
     "noSecond": "No second screen found. Connect one and set it to extend, not mirror.",
     "cantList": "This browser can't list your screens. Chrome and Edge can.",
-    "nothing": "There are no slides to show yet.",
     "start": "Start presenting",
     "blocked": "The browser blocked the display window. Allow pop-ups for this site, then try again.",
     "live": "Live",
@@ -452,6 +454,22 @@
     "display": "Display",
     "switchTitle": "Switch to “{name}”?",
     "switchHint": "The display keeps showing the current slide until you show another. This presentation stays in Recent.",
-    "switch": "Switch"
+    "switch": "Switch",
+    "view": {
+      "editor": "Editor",
+      "operator": "Operator view"
+    },
+    "songsHint": "Click a song to go to its slides",
+    "nextSlide": "Next",
+    "end": "The end",
+    "blackScreen": "Black screen",
+    "textCleared": "Text cleared",
+    "keys": "← → or Page Up / Down: slides · Ctrl + ↑ ↓: songs · B: black · 1, 2, C: go to a stanza or the chorus",
+    "allSlides": "All slides",
+    "slidesHint": "Click to show at any time. Next carries on with the songs.",
+    "resizeSlides": "Resize the Slides section",
+    "editSlide": "Edit {name}",
+    "unfilled": "{name} isn't filled in",
+    "songNumber": "{n}. {title}"
   }
 }

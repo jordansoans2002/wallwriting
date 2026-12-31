@@ -19,15 +19,26 @@ export interface ShownSlide {
 }
 
 export interface LiveState {
-  /** Null before anything is shown. */
+  /** Where the presentation is: the slide on screen, unless there's an aside. Null before anything is shown. */
   shown: ShownSlide | null
+  /**
+   * A service slide brought up out of turn, on screen instead of `shown`
+   * (docs/features/service-slides.md#showing-them). Next and Previous treat it
+   * as if it came right after `shown`.
+   */
+  aside: PresentationSlide | null
   /** Black screen: stays until it's turned off, whatever slide is shown. */
   black: boolean
   /** Clear text: only for the slide on screen. */
   textCleared: boolean
 }
 
-export const LIVE_START: LiveState = { shown: null, black: false, textCleared: false }
+export const LIVE_START: LiveState = {
+  shown: null,
+  aside: null,
+  black: false,
+  textCleared: false,
+}
 
 type Slides = readonly PresentationSlide[]
 
@@ -48,6 +59,7 @@ export function showSlide(state: LiveState, slides: Slides, at: number): LiveSta
   return {
     ...state,
     textCleared: false,
+    aside: null,
     shown: {
       slide,
       index: at - start,
@@ -55,6 +67,16 @@ export function showSlide(state: LiveState, slides: Slides, at: number): LiveSta
       order: orderOf(slides),
     },
   }
+}
+
+/** Brings up a service slide out of turn; the presentation stays where it was. */
+export function showAside(state: LiveState, slide: PresentationSlide): LiveState {
+  return { ...state, aside: slide, textCleared: false }
+}
+
+/** The slide on screen (behind the black, on a black screen). */
+export function slideOnScreen(state: LiveState): PresentationSlide | null {
+  return state.aside ?? state.shown?.slide ?? null
 }
 
 export interface LivePlace {
@@ -66,7 +88,14 @@ export interface LivePlace {
   next: number | null
 }
 
-/** Finds the slide on screen among the slides as they are now. */
+/** Where the slide on screen is, and where Next and Previous go. An aside has no place of its own. */
+export function livePlace(state: LiveState, slides: Slides): LivePlace {
+  const place = placeOf(slides, state.shown)
+  if (!state.aside) return place
+  return { at: null, previous: place.at ?? place.previous, next: place.next }
+}
+
+/** Finds a slide that was shown among the slides as they are now. */
 export function placeOf(slides: Slides, shown: ShownSlide | null): LivePlace {
   const inside = (i: number) => (i >= 0 && i < slides.length ? i : null)
   const between = (next: number): LivePlace => ({
@@ -123,7 +152,7 @@ function indexAfterEdit(
 
 /** Next (1) or previous (-1) slide. At either end, nothing changes. */
 export function stepSlide(state: LiveState, slides: Slides, by: 1 | -1): LiveState {
-  const { previous, next } = placeOf(slides, state.shown)
+  const { previous, next } = livePlace(state, slides)
   const to = by === 1 ? next : previous
   return to === null ? state : showSlide(state, slides, to)
 }
@@ -144,7 +173,8 @@ export function stepItem(state: LiveState, slides: Slides, by: 1 | -1): LiveStat
   }
   let to: number
   if (at !== null) {
-    to = itemAt(at) + by
+    // An aside comes after the song it interrupted, so that song is the previous one.
+    to = itemAt(at) + (state.aside && by === -1 ? 0 : by)
   } else {
     // Between slides: its song may still be here, or be gone.
     const own = state.shown ? order.indexOf(state.shown.slide.itemId) : -1
@@ -189,11 +219,19 @@ export function sectionSlide(
   return after ?? before
 }
 
-/** Whether the slide on screen would look different if it were shown again. */
-export function needsUpdate(state: LiveState, slides: Slides): boolean {
+/** The slide on screen as it is now; null when it's gone. `services` is every service slide. */
+function slideNow(state: LiveState, slides: Slides, services: Slides): PresentationSlide | null {
+  const { aside } = state
+  if (aside) return services.find((s) => s.itemId === aside.itemId) ?? null
   const { at } = placeOf(slides, state.shown)
-  if (!state.shown || at === null) return false
-  return looksOf(slides[at]!.layout) !== looksOf(state.shown.slide.layout)
+  return state.shown && at !== null ? slides[at]! : null
+}
+
+/** Whether the slide on screen would look different if it were shown again. */
+export function needsUpdate(state: LiveState, slides: Slides, services: Slides = []): boolean {
+  const now = slideNow(state, slides, services)
+  const shown = slideOnScreen(state)
+  return !!now && !!shown && looksOf(now.layout) !== looksOf(shown.layout)
 }
 
 function looksOf({ width, height, background, image, shapes, boxes }: SlideLayout): string {
@@ -201,7 +239,8 @@ function looksOf({ width, height, background, image, shapes, boxes }: SlideLayou
 }
 
 /** Update display: shows the same slide as it is now. Cleared text stays cleared. */
-export function updateShown(state: LiveState, slides: Slides): LiveState {
+export function updateShown(state: LiveState, slides: Slides, services: Slides = []): LiveState {
+  if (state.aside) return { ...state, aside: slideNow(state, slides, services) ?? state.aside }
   const { at } = placeOf(slides, state.shown)
   if (at === null) return state
   return { ...showSlide(state, slides, at), textCleared: state.textCleared }
@@ -209,7 +248,8 @@ export function updateShown(state: LiveState, slides: Slides): LiveState {
 
 /** What the display draws; null for a black screen. */
 export function visibleLayout(state: LiveState): SlideLayout | null {
-  if (!state.shown || state.black) return null
-  const { layout } = state.shown.slide
+  const slide = slideOnScreen(state)
+  if (!slide || state.black) return null
+  const { layout } = slide
   return state.textCleared ? { ...layout, shapes: [], boxes: [] } : layout
 }

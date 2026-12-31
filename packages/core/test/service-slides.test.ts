@@ -237,23 +237,33 @@ describe('positions', () => {
     expect(arranged[1]!.hidden).toBe(true)
   })
 
-  it('remembers a hidden slide’s place, or puts it last when its song is gone', () => {
+  it('takes a slide out of the order, and keeps the unplaced ones in theirs', () => {
+    const slides = [slide('x', at('a')), slide('y'), slide('z', { hidden: true })]
+    const arranged = arrangeServiceSlides(slides, ['a'], ['z', 'x', 'y'])
+    expect(arranged).toEqual([slide('z'), slide('x'), slide('y')])
+    expect(presentationOrder({ items: [], serviceSlides: arranged }).unplaced).toEqual(arranged)
+  })
+
+  it('remembers a hidden slide’s place, unless its song is gone', () => {
     const slides = [slide('x', at('a')), slide('y', at('a', 1)), slide('z', at('b'))]
     const hidden = arrangeServiceSlides(slides, ['a', 'x', 'b', 'z'])[1]!
     expect(hidden).toMatchObject({ hidden: true, ...at('a', 1) })
     const place = (ids: string[]) => placeToShow(hidden, ids, new Set(['a', 'b']))
     expect(place(['a', 'x', 'b', 'z'])).toBe(2)
     expect(place(['b', 'a'])).toBe(2)
-    expect(place(['b', 'x', 'z'])).toBe(3)
+    expect(place(['b', 'x', 'z'])).toBeNull()
+    expect(placeToShow(slide('w', { hidden: true }), ['a'], new Set(['a']))).toBeNull()
     const back = arrangeServiceSlides([...slides.slice(0, 1), hidden, slides[2]!], ['a', 'x', 'y'])
     expect(back[1]).toEqual(slides[1])
   })
 
-  it('starts a preset’s slides in order after the last song', () => {
+  it('starts a preset’s slides in order, not placed and not hidden', () => {
     let n = 0
     const designs = [design('Welcome'), design('Reading')]
-    const slides = serviceSlidesFrom(designs, () => `s${n++}`, 'c')
-    expect(ids(slides, 'c')).toEqual(['s0', 's1'])
+    const slides = serviceSlidesFrom(designs, () => `s${n++}`)
+    const { unplaced, hidden } = presentationOrder({ items: [], serviceSlides: slides })
+    expect(unplaced.map((s) => s.id)).toEqual(['s0', 's1'])
+    expect(hidden).toEqual([])
   })
 
   it('orders slides among the songs, following a song that moved', () => {
@@ -327,7 +337,7 @@ describe('clearing, duplicating and resetting', () => {
       [{}, slides[0]!.position],
       [{}, slides[1]!.position],
     ])
-    expect(clearForNextService(slides, 'new')).toEqual([slide('x', at('new'))])
+    expect(clearForNextService(slides)).toEqual([slide('x')])
   })
 
   it('duplicates the design after the slide, numbered, without its details or position', () => {
@@ -352,7 +362,7 @@ describe('clearing, duplicating and resetting', () => {
   })
 
   it('counts a presentation as blank until something is done with its slides', () => {
-    const [fresh] = serviceSlidesFrom([slide('x').design], () => 'new', 'song')
+    const [fresh] = serviceSlidesFrom([slide('x').design], () => 'new')
     const blank = (s: ServiceSlide) =>
       isBlankPresentation({ id: 'p', name: '', items: [], serviceSlides: [s] })
     expect(blank(fresh!)).toBe(true)
@@ -385,7 +395,22 @@ describe('exporting', () => {
       'c:title',
       'c:blank',
     ])
-    expect(layoutPresentation(presentation).unplaced.map((s) => s.id)).toEqual(['notices'])
+    expect(presentationOrder(presentation).hidden.map((s) => s.id)).toEqual(['notices'])
+  })
+
+  it('puts slides that aren’t placed at the end, except while presenting', () => {
+    const { items } = presentation
+    const p = { ...presentation, serviceSlides: [slide('x'), slide('y'), slide('z', at(null))] }
+    const services = (options = {}) =>
+      layoutPresentation(p, options).slides.flatMap((s) => (s.kind === 'service' ? [s.itemId] : []))
+    expect(services()).toEqual(['z', 'x', 'y'])
+    expect(
+      layoutPresentation(p)
+        .groups.slice(-2)
+        .map((g) => g.id),
+    ).toEqual(['x', 'y'])
+    expect(services({ placedOnly: true })).toEqual(['z'])
+    expect(layoutPresentation(p, { placedOnly: true }).groups).toHaveLength(items.length + 1)
   })
 
   it('has only the songs when slides are off, or for one song', () => {

@@ -7,7 +7,7 @@ import type { SongWarning } from '../lyrics/sequence'
 import type { Presentation, SongItem } from '../model/presentation'
 import { presentationOrder, type ServiceSlide } from '../model/service-slide'
 import { resolveSettings, type SettingsContext } from '../settings/resolve'
-import type { SlideLayout } from './layout'
+import type { SlideLayout, SlideStyle } from './layout'
 import { layoutServiceSlide } from './service'
 import { layoutSong, slideWarnings, type SlideWarning } from './song'
 import { slideStyleFrom } from './style'
@@ -64,8 +64,6 @@ export interface LaidOutPresentation {
   songs: PresentationSong[]
   /** The songs and service slides with slides, in order. */
   groups: PresentationGroup[]
-  /** Service slides without a position. */
-  unplaced: ServiceSlide[]
   leftOut: { item: SongItem; reason: LeftOutReason }[]
   fade: boolean
 }
@@ -78,6 +76,42 @@ export interface PresentationLayoutOptions {
   onlyItemId?: string
   /** False leaves every service slide out ("Export slides with PPT" off). */
   serviceSlides?: boolean
+  /**
+   * Leaves out the slides the user hasn't placed: the live display has them to
+   * hand separately. In a PPT they go at the end, or they couldn't be shown.
+   */
+  placedOnly?: boolean
+}
+
+function serviceSlide(
+  slide: ServiceSlide,
+  style: SlideStyle,
+  measurer?: TextMeasurer,
+): PresentationSlide {
+  const layout = layoutServiceSlide(slide, style, measurer)
+  return {
+    kind: 'service',
+    itemId: slide.id,
+    label: null,
+    continued: false,
+    number: 0,
+    layout,
+    warnings: layout.warnings,
+  }
+}
+
+/** Every service slide, hidden or not: any of them can be shown while presenting. */
+export function layoutServiceSlides(
+  presentation: Presentation,
+  options: Pick<PresentationLayoutOptions, 'preset' | 'measurer'> = {},
+): PresentationSlide[] {
+  const changes = presentation.settings?.changes
+  const { values } = resolveSettings({
+    ...(options.preset && { preset: options.preset }),
+    ...(changes && { presentation: changes }),
+  })
+  const style = slideStyleFrom(values)
+  return (presentation.serviceSlides ?? []).map((s) => serviceSlide(s, style, options.measurer))
 }
 
 /** Lays out a whole presentation, or one song of it. */
@@ -96,11 +130,15 @@ export function layoutPresentation(
   const items = single
     ? presentation.items.filter((i) => i.id === options.onlyItemId)
     : presentation.items
-  const { ordered, unplaced } = presentationOrder({
+  const { ordered: placed, unplaced } = presentationOrder({
     items,
     serviceSlides:
       single || options.serviceSlides === false ? [] : (presentation.serviceSlides ?? []),
   })
+
+  const ordered = options.placedOnly
+    ? placed
+    : [...placed, ...unplaced.map((slide) => ({ kind: 'service' as const, slide }))]
 
   const songs: PresentationSong[] = []
   const leftOut: LaidOutPresentation['leftOut'] = []
@@ -108,22 +146,11 @@ export function layoutPresentation(
   for (const entry of ordered) {
     if (entry.kind === 'service') {
       const { id, design } = entry.slide
-      const layout = layoutServiceSlide(entry.slide, style, options.measurer)
       groups.push({
         kind: 'service',
         id,
         title: design.name.trim(),
-        slides: [
-          {
-            kind: 'service',
-            itemId: id,
-            label: null,
-            continued: false,
-            number: 0,
-            layout,
-            warnings: layout.warnings,
-          },
-        ],
+        slides: [serviceSlide(entry.slide, style, options.measurer)],
       })
       continue
     }
@@ -196,7 +223,6 @@ export function layoutPresentation(
     slides: groups.flatMap((g) => g.slides),
     songs,
     groups: groups.map(({ kind, id, title }) => ({ kind, id, title })),
-    unplaced,
     leftOut,
     fade: values.fade,
   }
