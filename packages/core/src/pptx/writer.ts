@@ -5,7 +5,6 @@ import { strToU8, zipSync, type Zippable } from 'fflate'
 import { canEmbed, readFontInfo, toEot, type FontInfo } from './font'
 import {
   backgroundXml,
-  imageBackgroundXml,
   MASTER_ID,
   notesMasterXml,
   notesSlideXml,
@@ -65,7 +64,7 @@ export interface PptxImage {
 
 export interface PptxSlide {
   background: Colour
-  /** Fills the background, cropped by shares of the image; its id is a key of the document's images. */
+  /** Fills the slide behind everything else, cropped by shares of the image; its id is a key of the document's images. */
   image?: { id: string; crop: { left: number; top: number; right: number; bottom: number } }
   /** Drawn first, behind the text boxes. */
   shapes?: PptxShape[]
@@ -194,6 +193,29 @@ function shapeXml(shape: PptxShape, id: number): string {
   )
 }
 
+/**
+ * A picture filling the slide, cropped by shares of its width and height. Not a
+ * background fill: some apps ignore the crop there and squash
+ * the image. Locked, so it isn't moved by accident when editing the text.
+ */
+function imageXml(image: NonNullable<PptxSlide['image']>, doc: PptxDocument, id: number): string {
+  // Thousandths of a percent.
+  const side = (name: string, share: number) => {
+    const value = Math.round(share * 100_000)
+    return value > 0 ? ` ${name}="${value}"` : ''
+  }
+  const { left, top, right, bottom } = image.crop
+  const crop = side('l', left) + side('t', top) + side('r', right) + side('b', bottom)
+  return (
+    `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Background image"/>` +
+    '<p:cNvPicPr><a:picLocks noGrp="1" noSelect="1" noMove="1" noResize="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
+    `<p:blipFill><a:blip r:embed="${IMAGE_REL}"/><a:srcRect${crop}/>` +
+    '<a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
+    `<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(doc.width)}" cy="${emu(doc.height)}"/></a:xfrm>` +
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+  )
+}
+
 /** A fade in, with its exact length for PowerPoint 2010 and later. */
 function fadeXml(ms: number): string {
   const p14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main'
@@ -237,17 +259,16 @@ const SLIDE_ID = 256
 
 function slideXml(slide: PptxSlide, doc: PptxDocument): string {
   const shapes = slide.shapes ?? []
+  // Ids from 2, back to front: the image, shapes, then text.
+  const first = slide.image ? 3 : 2
   return (
     XML_HEADER +
     `<p:sld ${PML_NAMESPACES}><p:cSld>` +
-    (slide.image
-      ? imageBackgroundXml(IMAGE_REL, slide.image.crop)
-      : slide.background === doc.background
-        ? ''
-        : backgroundXml(slide.background)) +
+    (slide.background === doc.background ? '' : backgroundXml(slide.background)) +
     spTree(
-      shapes.map((shape, i) => shapeXml(shape, i + 2)).join('') +
-        slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + 2)).join(''),
+      (slide.image ? imageXml(slide.image, doc, 2) : '') +
+        shapes.map((shape, i) => shapeXml(shape, i + first)).join('') +
+        slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + first)).join(''),
     ) +
     '</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
     (doc.fadeMs ? fadeXml(doc.fadeMs) : '') +

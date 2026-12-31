@@ -288,15 +288,14 @@ describe('exporting', () => {
     expect(note(4)![1]).toBe('ಯೇಸು ನನ್ನ ಬೆಳಕು · Song 1 of 3')
   })
 
-  it('stores a shared image once, cropped as the background', () => {
+  it('stores a shared image once, cropped behind the text', () => {
     expect(Object.keys(files).filter((n) => n.startsWith('ppt/media/'))).toEqual([
       'ppt/media/image1.png',
     ])
     expect(files['ppt/media/image1.png']).toEqual(SAMPLE_IMAGES.gradient!.data)
-    // 4:3 in 16:9 loses a quarter of its height, here all from the bottom: the
-    // image reaches a third of the slide's height past it.
+    // 4:3 in 16:9 loses a quarter of its height, here all from the bottom.
     expect(text('ppt/slides/slide2.xml')).toContain(
-      '<a:blip r:embed="rId3"/><a:srcRect/><a:stretch><a:fillRect b="-33333"/>',
+      '<a:blip r:embed="rId3"/><a:srcRect b="25000"/>',
     )
     expect(text('ppt/slides/_rels/slide2.xml.rels')).toContain(
       'Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"',
