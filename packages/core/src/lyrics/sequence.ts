@@ -54,6 +54,11 @@ export function parseStanzas(text: string): StanzaSelection {
 
 const CHORUS_LABELS = new Set(['chorus', 'refrain'])
 
+/** "Chorus" or "Refrain". */
+export function isChorusLabel(label: string): boolean {
+  return CHORUS_LABELS.has(label.trim().toLowerCase())
+}
+
 function isNumbered(label: string | null): boolean {
   return label !== null && /^\d+$/.test(label.trim())
 }

@@ -32,7 +32,7 @@ export default defineNuxtConfig({
 
   nitro: {
     // Pages not linked from `/` must be listed so the static build includes them.
-    prerender: { routes: ['/dev/typing-test', '/dev/ppt-test'] },
+    prerender: { routes: ['/dev/typing-test', '/dev/ppt-test', '/dev/display-test'] },
   },
 
   i18n: {

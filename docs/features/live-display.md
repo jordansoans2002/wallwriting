@@ -29,7 +29,7 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 
 ## Presenting from the editor
 
-- **An app setting** turns presenting from the editor on or off (on by default, *to confirm*).
+- **Always on**, with no setting for it *(decided 2027-01-01)*: double-click and the slide keys only do something while a display is open, and never while typing.
 - While presenting, the operator can **switch from the operator view to the editor**, change songs and settings, and the display follows. Changes reach the display when the operator presses **Update display** (or moves to another slide), so half-typed edits never show.
 - The user can present **directly from the editor**, without switching to the operator view:
   - **double-click** a slide in the preview to show it;
@@ -43,9 +43,9 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 |---|---|
 | Next / previous slide | Arrow keys, and **Page Up / Page Down** (which presentation clickers send) |
 | Next / previous song | **Ctrl + ↑ / ↓** |
-| **Black screen** | **B**: the screen goes black; press again to return |
-| **Clear text** | Hides the lyrics, keeps the background |
-| **Jump to a section** | Type its label: **1**, **2**… for stanzas, **C** for chorus, when labels exist |
+| **Black screen** | **B**: the screen goes black; press again to return. It **stays black** when moving to another slide, so the next song can be lined up behind it *(2027-01-01)* |
+| **Clear text** | Hides the lyrics, keeps the background. Lasts for the **current slide only**: the next slide shows its text *(2027-01-01)* |
+| **Jump to a section** | Type its label: **1**, **2**… for stanzas, **C** for chorus, when labels exist. Goes to the **next** one in the song, or back to the nearest if there's none ahead. Within that section already, goes to its first slide |
 
 ## Not depending on the internet
 

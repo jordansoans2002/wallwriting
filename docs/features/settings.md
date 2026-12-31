@@ -77,7 +77,6 @@ A presentation usually has the same two languages in the same order in every son
 ## App settings
 
 The user's own preferences for how the app behaves, saved on the device and separate from presets:
-- **present from the editor** on or off ([live-display.md](live-display.md#presenting-from-the-editor));
 - dark mode; margins shown in cm or inches.
 
 More are added as needed during building.
