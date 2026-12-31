@@ -125,9 +125,13 @@ export interface SlideShape {
   colour: Colour
 }
 
-/** A background image, and the shares of it cropped from each side so it fills the slide. */
+/** A background image: where the part that shows goes, and the shares of the image cropped from each side. */
 export interface SlideImage {
   id: string
+  x: number
+  y: number
+  width: number
+  height: number
   crop: { left: number; top: number; right: number; bottom: number }
 }
 

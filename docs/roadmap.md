@@ -41,7 +41,7 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - Preview: strip, cursor following, click to scroll, warnings ([preview.md](features/preview.md))
 - Audience PPT export with export summary and speaker notes ([export.md](features/export.md))
 - Last 5 unsaved presentations kept on the device for recovery, under Recent on this device; presentation name in the top bar; clear songs ([presentations.md](features/presentations.md#kept-on-this-device))
-- **Service slides**, built before the live display: slides for readings, welcome, sermon and so on, kept in the preset, with details filled in from one list; optional positions among the songs; PPT export ([service-slides.md](features/service-slides.md)) *(added 2026-12-31)*
+- **Service slides**, built before the live display: slides for readings, welcome, sermon and so on, kept in the preset, with details filled in from one list; placed among the songs by dragging; PPT export ([service-slides.md](features/service-slides.md)) *(added 2026-12-31)*
 
 **Result:** a better version of today's app.
 

@@ -1,21 +1,48 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { SongItem } from '@wallwriting/core'
+import type { OrderedItem, ServiceSlide, SongItem } from '@wallwriting/core'
 import { VueDraggable } from 'vue-draggable-plus'
 import { shownVersionNames } from '~/lib/song-label'
 import { useEditorStore } from '~/stores/editor'
 import { useExportStore } from '~/stores/export'
+import { useServiceStore } from '~/stores/service'
 
 const { t } = useI18n()
 const toast = useToast()
 const editor = useEditorStore()
 const exporter = useExportStore()
-// Picking, adding or exporting a song: the phone drawer closes.
+const service = useServiceStore()
+// The songs, with the service slides among them by name: the one place where
+// the order of the service is changed by dragging
+// (docs/tech/ui.md#service-slides).
+// Picking, adding or exporting a song or slide: the phone drawer closes.
 const emit = defineEmits<{ picked: [] }>()
 
 function pick(id: string) {
   editor.select(id)
   emit('picked')
+}
+
+const idOf = (entry: OrderedItem) => (entry.kind === 'song' ? entry.item.id : entry.slide.id)
+const order = computed({
+  get: () => editor.order,
+  set: (entries: OrderedItem[]) => editor.arrange(entries.map(idOf)),
+})
+const isOpen = (entry: OrderedItem) => idOf(entry) === (editor.openSlideId ?? editor.selectedId)
+const numberOf = (item: SongItem) => editor.items.findIndex((i) => i.id === item.id) + 1
+
+const slideName = (slide: ServiceSlide) => slide.design.name.trim() || t('slides.untitled')
+function pickSlide(slide: ServiceSlide) {
+  service.open(slide.id)
+  emit('picked')
+}
+function hide(slide: ServiceSlide) {
+  const undo = editor.hideSlide(slide.id)
+  toast.add({
+    title: t('slides.wasHidden', { name: slideName(slide) }),
+    duration: 6000,
+    actions: [{ label: t('common.undo'), color: 'neutral', variant: 'outline', onClick: undo }],
+  })
 }
 
 function add() {
@@ -46,7 +73,37 @@ function exportSong(item: SongItem) {
 }
 
 // Dragging by the handle, or Move up and Move down for the keyboard.
-function menu(item: SongItem, index: number): DropdownMenuItem[][] {
+function moves(id: string): DropdownMenuItem[] {
+  const index = editor.order.findIndex((e) => idOf(e) === id)
+  return [
+    {
+      label: t('songs.moveUp'),
+      icon: 'i-lucide-arrow-up',
+      disabled: index === 0,
+      onSelect: () => editor.moveEntry(id, -1),
+    },
+    {
+      label: t('songs.moveDown'),
+      icon: 'i-lucide-arrow-down',
+      disabled: index === editor.order.length - 1,
+      onSelect: () => editor.moveEntry(id, 1),
+    },
+  ]
+}
+function menu(entry: OrderedItem): DropdownMenuItem[][] {
+  if (entry.kind === 'service') {
+    return [
+      moves(entry.slide.id),
+      [
+        {
+          label: t('slides.hide'),
+          icon: 'i-lucide-eye-off',
+          onSelect: () => hide(entry.slide),
+        },
+      ],
+    ]
+  }
+  const { item } = entry
   return [
     [
       {
@@ -60,20 +117,7 @@ function menu(item: SongItem, index: number): DropdownMenuItem[][] {
         onSelect: () => exportSong(item),
       },
     ],
-    [
-      {
-        label: t('songs.moveUp'),
-        icon: 'i-lucide-arrow-up',
-        disabled: index === 0,
-        onSelect: () => editor.moveSong(item.id, index - 1),
-      },
-      {
-        label: t('songs.moveDown'),
-        icon: 'i-lucide-arrow-down',
-        disabled: index === editor.items.length - 1,
-        onSelect: () => editor.moveSong(item.id, index + 1),
-      },
-    ],
+    moves(item.id),
     [
       {
         label: t('songs.remove'),
@@ -90,14 +134,14 @@ function menu(item: SongItem, index: number): DropdownMenuItem[][] {
   <div class="flex h-full w-full min-w-0 flex-col bg-muted/40">
     <EditorPanelHeader :title="t('panels.songs')" />
 
-    <p v-if="editor.items.length === 0" class="flex-1 p-6 text-center text-sm text-muted">
+    <p v-if="order.length === 0" class="flex-1 p-6 text-center text-sm text-muted">
       {{ t('songs.none') }}
     </p>
     <!-- Only the handle drags, so the list still scrolls by touch. The app draws
-         the dragged song itself, to look the same in every browser. -->
+         the dragged entry itself, to look the same in every browser. -->
     <VueDraggable
       v-else
-      v-model="editor.presentation.items"
+      v-model="order"
       tag="ol"
       handle=".drag-handle"
       :animation="150"
@@ -107,14 +151,15 @@ function menu(item: SongItem, index: number): DropdownMenuItem[][] {
       :aria-label="t('panels.songs')"
     >
       <li
-        v-for="(item, index) in editor.items"
-        :key="item.id"
+        v-for="entry in order"
+        :key="idOf(entry)"
         class="group flex items-center gap-1 rounded-md border pr-1 transition-colors"
-        :class="
-          item.id === editor.selectedId
+        :class="[
+          entry.kind === 'service' && 'border-dashed',
+          isOpen(entry)
             ? 'border-primary bg-primary/10'
-            : 'border-default bg-default hover:bg-elevated/60'
-        "
+            : 'border-default bg-default hover:bg-elevated/60',
+        ]"
       >
         <span
           class="drag-handle flex w-6 shrink-0 cursor-grab touch-none items-center justify-center self-stretch text-dimmed pointer-coarse:w-10"
@@ -123,23 +168,39 @@ function menu(item: SongItem, index: number): DropdownMenuItem[][] {
           <UIcon name="i-lucide-grip-vertical" class="size-4" />
         </span>
         <button
+          v-if="entry.kind === 'song'"
           type="button"
           class="flex min-w-0 flex-1 cursor-pointer flex-col items-start py-2 pl-1 text-left focus-visible:outline-none"
-          :aria-current="item.id === editor.selectedId ? 'true' : undefined"
-          @click="pick(item.id)"
+          :aria-current="isOpen(entry) ? 'true' : undefined"
+          @click="pick(entry.item.id)"
         >
           <span class="w-full truncate font-medium text-highlighted">
-            <span class="text-muted tabular-nums">{{ index + 1 }}.</span> {{ titleOf(item) }}
+            <span class="text-muted tabular-nums">{{ numberOf(entry.item) }}.</span>
+            {{ titleOf(entry.item) }}
           </span>
-          <span class="w-full truncate text-xs text-muted">{{ versionsOf(item) }}</span>
+          <span class="w-full truncate text-xs text-muted">{{ versionsOf(entry.item) }}</span>
         </button>
-        <UDropdownMenu :items="menu(item, index)" :content="{ align: 'end' }">
+        <button
+          v-else
+          type="button"
+          class="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-1 pl-1 text-left text-sm focus-visible:outline-none pointer-coarse:min-h-11"
+          :aria-current="isOpen(entry) ? 'true' : undefined"
+          @click="pickSlide(entry.slide)"
+        >
+          <UIcon name="i-lucide-image" class="size-4 shrink-0 text-muted" />
+          <span class="min-w-0 truncate">{{ slideName(entry.slide) }}</span>
+        </button>
+        <UDropdownMenu :items="menu(entry)" :content="{ align: 'end' }">
           <UButton
             icon="i-lucide-ellipsis"
             color="neutral"
             variant="ghost"
             size="sm"
-            :aria-label="t('common.moreActions')"
+            :aria-label="
+              entry.kind === 'song'
+                ? t('common.moreActions')
+                : t('slides.actionsFor', { name: slideName(entry.slide) })
+            "
           />
         </UDropdownMenu>
       </li>
@@ -161,7 +222,7 @@ function menu(item: SongItem, index: number): DropdownMenuItem[][] {
 </template>
 
 <style scoped>
-/* The song being dragged: solid, so the songs under it don't show through. */
+/* The entry being dragged: solid, so those under it don't show through. */
 .sortable-drag {
   background-color: var(--ui-bg);
   box-shadow: var(--shadow-lg);

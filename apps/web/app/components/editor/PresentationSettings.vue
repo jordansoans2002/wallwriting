@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SelectItem } from '@nuxt/ui'
+import { hasServiceWork } from '@wallwriting/core'
 import { asCentimetres, asHexColour, useSetting, type SettingView } from '~/composables/useSetting'
 import { useEditorStore } from '~/stores/editor'
 import { usePresetsStore } from '~/stores/presets'
@@ -49,12 +50,14 @@ async function pickPreset(value: string) {
   } else {
     const id = value === APP ? null : value
     if (id === editor.presentationSettings.presetId) return
-    // Choosing a preset drops this presentation's changes, with Undo.
-    const hadChanges = editor.hasChanges
+    // Choosing a preset drops this presentation's changes, and swaps its service
+    // slides with what was filled in on them, with Undo.
+    const hadSlides = editor.serviceSlides.some(hasServiceWork)
+    const hadChanges = editor.hasChanges || hadSlides
     const undo = editor.choosePreset(id)
     if (hadChanges) {
       toast.add({
-        title: t('presets.changesDropped'),
+        title: hadSlides ? t('presets.slidesSwapped') : t('presets.changesDropped'),
         duration: 8000,
         actions: [{ label: t('common.undo'), color: 'neutral', variant: 'outline', onClick: undo }],
       })

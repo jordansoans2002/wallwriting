@@ -15,21 +15,23 @@ export type {
   SongItem,
 } from './model/presentation'
 export {
+  arrangeServiceSlides,
   clearForNextService,
   clearServiceDetails,
-  clearSongPositions,
   duplicateServiceSlide,
   hasServiceWork,
-  placeServiceSlide,
+  isSlideHidden,
+  placeToShow,
   presentationOrder,
   readServiceSlideDesign,
+  remapServicePositions,
   resetServiceSlide,
   serviceBoxText,
+  serviceSlidesDiffer,
   serviceSlidesFrom,
+  serviceSlidesToPreset,
   slidesAfter,
-  songRemovedFromService,
   unfilledBoxes,
-  unplaceServiceSlide,
   type OrderedItem,
   type ServiceImage,
   type ServicePosition,
@@ -161,7 +163,15 @@ export {
   type MeasureFont,
   type TextMeasurer,
 } from './slides/fit'
-export { cropToFill, layoutServiceBox, layoutServiceSlide } from './slides/service'
+export {
+  moveBox,
+  resizeBox,
+  type BoxPlace,
+  type Guides,
+  type ResizeEdges,
+  type SnapDistance,
+} from './slides/arrange'
+export { imageScales, layoutServiceBox, layoutServiceSlide, placeImage } from './slides/service'
 export {
   layoutSong,
   slideWarnings,

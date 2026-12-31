@@ -46,10 +46,10 @@ async function remove(p: Presentation) {
   })
 }
 
-function clearSongs() {
-  const undo = editor.clearSongs()
+function clear(details: boolean) {
+  const undo = details ? editor.clearSongsAndDetails() : editor.clearSongs()
   toast.add({
-    title: t('presentations.cleared'),
+    title: details ? t('presentations.clearedAll') : t('presentations.cleared'),
     duration: 6000,
     actions: [{ label: t('common.undo'), color: 'neutral', variant: 'outline', onClick: undo }],
   })
@@ -81,8 +81,18 @@ const openMenu = computed<DropdownMenuItem[][]>(() => [
       label: t('presentations.clearSongs'),
       icon: 'i-lucide-eraser',
       disabled: openIsBlank.value,
-      onSelect: clearSongs,
+      onSelect: () => clear(false),
     },
+    ...(editor.serviceSlides.length > 0
+      ? [
+          {
+            label: t('presentations.clearSongsAndDetails'),
+            icon: 'i-lucide-brush-cleaning',
+            disabled: openIsBlank.value,
+            onSelect: () => clear(true),
+          },
+        ]
+      : []),
   ],
   [
     {

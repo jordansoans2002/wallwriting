@@ -16,8 +16,10 @@ export const EDITOR_WIDTHS = {
   centreMin: 360 + 2 * 16,
 }
 
-export type LeftPanel = 'presentations' | 'songs'
+export type LeftPanel = 'presentations' | 'songs' | 'slides'
 export type RightPanel = 'presentation-settings' | 'song-settings' | 'song-details'
+/** With a service slide open, Slide settings takes the place of Song settings. */
+export type RightTab = RightPanel | 'slide-settings'
 
 /**
  * Which side panels are open, and whether the preview is open (docs/tech/ui.md#screen-layout).

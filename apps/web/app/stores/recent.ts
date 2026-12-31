@@ -4,12 +4,14 @@ import {
   FORMAT_VERSION,
   isBlankPresentation,
   readRecoveryCopy,
+  remapServicePositions,
   type Presentation,
   type RecoveryCopy,
 } from '@wallwriting/core'
 import { defineStore } from 'pinia'
 import { newId } from '~/lib/id'
 import { samplePresentation } from '~/lib/sample-data'
+import { deleteUnusedImages } from '~/lib/slide-images'
 import { storage } from '~/lib/storage'
 import {
   announceRecentChanged,
@@ -19,7 +21,7 @@ import {
   tabPresentation,
   unloadCopy,
 } from '~/lib/tabs'
-import { blankPresentation, useEditorStore } from '~/stores/editor'
+import { useEditorStore } from '~/stores/editor'
 import { usePresetsStore } from '~/stores/presets'
 
 /** How long after typing pauses the open presentation is written to the device. */
@@ -150,7 +152,7 @@ export const useRecentStore = defineStore('recent', () => {
   }
 
   async function showBlank() {
-    const p = blankPresentation(await editor.lastUsedSettings())
+    const p = await editor.blankWithLastUsed()
     await holdPresentation(p.id)
     show(p)
   }
@@ -170,6 +172,7 @@ export const useRecentStore = defineStore('recent', () => {
     } else if (new URL(location.href).searchParams.has('sample')) {
       const p = samplePresentation()
       p.settings = await editor.lastUsedSettings()
+      p.serviceSlides = editor.slidesOfPreset(p.settings.presetId, p.items)
       await holdPresentation(p.id)
       show(p)
     } else {
@@ -180,6 +183,7 @@ export const useRecentStore = defineStore('recent', () => {
     editor.restored = true
     await refresh()
     ready.value = true
+    void tidyImages().catch(console.error)
 
     watch(
       () => [editor.presentation, editor.selectedId],
@@ -194,6 +198,18 @@ export const useRecentStore = defineStore('recent', () => {
     window.addEventListener('pagehide', leaving)
     window.addEventListener('focus', () => void refresh())
     onRecentChanged(() => void refresh())
+  }
+
+  /** Deletes background images that no preset or presentation uses any more. */
+  async function tidyImages() {
+    const copies = await storage.recoveryCopies()
+    const designs = [
+      ...usePresetsStore().presets.flatMap((p) => p.serviceSlides ?? []),
+      ...[editor.presentation, ...copies.map((c) => c.presentation)].flatMap((p) =>
+        (p.serviceSlides ?? []).map((s) => s.design),
+      ),
+    ]
+    await deleteUnusedImages(new Set(designs.flatMap((d) => (d.image ? [d.image.id] : []))))
   }
 
   /** Opens a blank presentation; the open one stays in the list. */
@@ -238,11 +254,17 @@ export const useRecentStore = defineStore('recent', () => {
     if (!copy) return
     copy.presentation.id = newId()
     // New song ids too, so the editor never takes a copy's songs for the original's.
+    const newIds = new Map<string, string>()
     for (const item of copy.presentation.items) {
       const id = newId()
+      newIds.set(item.id, id)
       if (copy.selectedId === item.id) copy.selectedId = id
       item.id = id
     }
+    copy.presentation.serviceSlides = remapServicePositions(
+      copy.presentation.serviceSlides ?? [],
+      newIds,
+    )
     copy.changed = Date.now()
     await storage.saveRecoveryCopy(copy)
     await trim()

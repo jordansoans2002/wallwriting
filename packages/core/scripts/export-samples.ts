@@ -232,8 +232,9 @@ function serviceSlide(
   name: string,
   boxes: ServiceTextBox[],
   change: Partial<ServiceSlide> = {},
+  scale = 1,
 ): ServiceSlide {
-  const image = { id: 'gradient', width: 800, height: 600, focusX: 0.5, focusY: 0 }
+  const image = { id: 'gradient', width: 800, height: 600, focusX: 0.5, focusY: 0, scale }
   return {
     id,
     presetSlideId: `preset-${id}`,
@@ -262,12 +263,19 @@ const withSlides: Presentation = {
       details: { Portion: 'John 3:1-16', Reader: 'Elder Thomas' },
       position: { after: 'a', order: 0 },
     }),
-    // Its reader isn't filled in, so "Read by" doesn't show.
-    serviceSlide('reading-2', 'Scripture reading 2', READING_BOXES, {
-      duplicate: true,
-      details: { Portion: 'Psalm 23' },
-      position: { after: 'a', order: 1 },
-    }),
+    // Its reader isn't filled in, so "Read by" doesn't show. The whole image
+    // shows, with the background colour on both sides.
+    serviceSlide(
+      'reading-2',
+      'Scripture reading 2',
+      READING_BOXES,
+      {
+        duplicate: true,
+        details: { Portion: 'Psalm 23' },
+        position: { after: 'a', order: 1 },
+      },
+      0.75,
+    ),
     serviceSlide('notices', 'Notices', [box('Text', 0.4, { text: 'Not placed: left out' })]),
   ],
 }

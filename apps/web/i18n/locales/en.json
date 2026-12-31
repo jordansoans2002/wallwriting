@@ -23,7 +23,7 @@
     "saved": "Saved preset “{name}”",
     "changesDropped": "Your changes to this presentation's settings were dropped.",
     "saveAsNewTitle": "Save as new preset",
-    "saveAsNewHint": "Keeps how every slide looks now, to use again. Saved on this device.",
+    "saveAsNewHint": "Keeps how every slide looks now, with the service slides, to use again. Saved on this device.",
     "copyName": "{name} (copy)",
     "name": "Preset name",
     "save": "Save",
@@ -44,7 +44,9 @@
     "problem": {
       "empty": "A preset needs a name.",
       "taken": "Another preset already has this name."
-    }
+    },
+    "slidesSwapped": "This preset's slides replaced the ones you had, with their details.",
+    "damagedSlides": "One slide couldn't be read completely. | {n} slides couldn't be read completely."
   },
   "versions": {
     "title": "Versions",
@@ -76,17 +78,20 @@
     "right": "Right panels",
     "presentations": "Presentations",
     "songs": "Songs",
+    "slides": "Slides",
     "presentationSettings": "Presentation settings",
     "songSettings": "Song settings",
     "songDetails": "Song details",
-    "leftDrawer": "Presentations and songs",
+    "leftDrawer": "Presentations, songs and slides",
     "rightDrawer": "Settings and details",
     "short": {
       "presentationSettings": "Presentation",
       "songSettings": "Song",
-      "songDetails": "Details"
+      "songDetails": "Details",
+      "slideSettings": "Slide"
     },
-    "resize": "Resize the panel"
+    "resize": "Resize the panel",
+    "slideSettings": "Slide settings"
   },
   "presentations": {
     "new": "New presentation",
@@ -107,7 +112,9 @@
     "inAnotherTab": "open in another tab",
     "openElsewhere": "That presentation is open in another tab.",
     "continue": "Continue {name}",
-    "editedAt": "(edited {time})"
+    "editedAt": "(edited {time})",
+    "clearSongsAndDetails": "Clear songs and details",
+    "clearedAll": "Songs and slide details cleared"
   },
   "songs": {
     "add": "Add song",
@@ -338,12 +345,75 @@
     "missingFont": "“{font}” must be installed on the computer showing the PPT.",
     "leftOut": {
       "no-versions": "Left out: no versions chosen.",
-      "empty": "Left out: nothing to show."
+      "empty": "Left out: nothing to show.",
+      "no-position": "Left out: hidden in the Slides panel."
     },
     "closeNotExact": "The PPT matches the preview closely, not exactly: PowerPoint may wrap lines differently.",
     "failed": "The PPT couldn't be made. Check the internet connection and try again.",
     "done": "Exported “{name}”",
     "export": "Export",
-    "exportAnyway": "Export anyway"
+    "exportAnyway": "Export anyway",
+    "withSlides": "Export slides with PPT",
+    "order": "Order in the PPT",
+    "goToSlide": "Go to slide",
+    "notFilledIn": "{name} isn't filled in, so it's hidden."
+  },
+  "slides": {
+    "slide": "slide",
+    "fromPreset": "from preset “{name}”",
+    "none": "No slides yet. Add one for a reading, welcome or sermon, then save it in a preset to use again.",
+    "untitled": "Untitled slide",
+    "newSlide": "New slide",
+    "boxStem": "Text",
+    "newText": "New text",
+    "add": "Add slide",
+    "clearDetails": "Clear details",
+    "detailsCleared": "Details cleared",
+    "duplicate": "Duplicate",
+    "reset": "Reset to preset",
+    "wasReset": "“{name}” reset to the preset",
+    "remove": "Remove",
+    "removed": "“{name}” removed",
+    "actionsFor": "More actions for {name}",
+    "nameLabel": "Slide name (not shown on the slide)",
+    "hidden": "Hidden",
+    "hide": "Hide from this service",
+    "show": "Show in this service",
+    "hideNamed": "Hide {name}",
+    "showNamed": "Show {name}",
+    "wasHidden": "“{name}” hidden. Bring it back from the Slides panel.",
+    "fieldOf": "{slide}: {box}",
+    "notFilledIn": "Not filled in",
+    "prefixHint": "Prefix: change it in Slide settings",
+    "hiddenBox": "{name} isn't filled in, so this box is hidden",
+    "boxNamed": "Text box: {name}",
+    "selectHint": "Click a text box to select it.",
+    "dragHint": "Drag the box to move it, or its edges to resize it.",
+    "imageHint": "Click a text box to select it, or drag the image to move it.",
+    "imageSize": "Image size",
+    "wholeImage": "Whole image",
+    "fillSlide": "Fill slide",
+    "background": "Background",
+    "imageFile": "Background image",
+    "addImage": "Add image…",
+    "changeImage": "Change…",
+    "removeImage": "Remove",
+    "imageProblem": "That file couldn't be read as an image. Try a JPEG or PNG.",
+    "imageMissing": "The background image isn't on this device, so the slide's colour shows instead.",
+    "textBoxes": "Text boxes",
+    "addBox": "Text box",
+    "pickBox": "Select a text box to change it.",
+    "boxName": "Box name",
+    "weekly": "Changes each week",
+    "weeklyHint": "Fill it in from the Slides panel.",
+    "prefix": "Prefix",
+    "prefixHelp": "Shown before the text, e.g. “Read by”. End it with a new line to put the text below it.",
+    "text": "Text",
+    "colour": "Colour",
+    "removeBox": "Remove text box",
+    "boxRemoved": "“{name}” removed",
+    "presetHint": "Changes stay in this presentation until you update the preset.",
+    "noPresetHint": "These slides are in this presentation only. Save a preset to use them again.",
+    "updatePreset": "Update preset"
   }
 }

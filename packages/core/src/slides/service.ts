@@ -13,18 +13,46 @@ import { textDefaults } from './style'
 
 type SlideFrame = Pick<SlideStyle, 'width' | 'height' | 'background'>
 
-/** The part of an image that fills a slide: the longer side is cropped, never stretched. */
-export function cropToFill(
-  image: ServiceImage,
-  slide: Pick<SlideFrame, 'width' | 'height'>,
-): SlideImage {
-  const ratio = slide.width / slide.height / (image.width / image.height)
-  // Shares of the image left out across and down; one of them is always 0.
-  const across = Math.max(0, 1 - ratio)
-  const down = Math.max(0, 1 - 1 / ratio)
-  const left = across * image.focusX
-  const top = down * image.focusY
-  return { id: image.id, crop: { left, top, right: across - left, bottom: down - top } }
+type Size = Pick<SlideFrame, 'width' | 'height'>
+
+/** How much larger than filling the slide an image can be made; more looks blurred. */
+const LARGEST_SCALE = 3
+
+/** The sizes an image can have on a slide: from all of it showing, to enlarged. 1 just fills the slide. */
+export function imageScales(image: Size, slide: Size): { min: number; max: number } {
+  const across = slide.width / image.width
+  const down = slide.height / image.height
+  return { min: Math.min(across, down) / Math.max(across, down), max: LARGEST_SCALE }
+}
+
+/** Where an image goes on a slide: never stretched, and cropped where it reaches past the edges. */
+export function placeImage(image: ServiceImage, slide: Size): SlideImage {
+  // The slide's shape can have changed since the size was chosen.
+  const { min, max } = imageScales(image, slide)
+  const scale =
+    Math.min(max, Math.max(min, image.scale ?? 1)) *
+    Math.max(slide.width / image.width, slide.height / image.height)
+  const along = (room: number, size: number, focus: number) => {
+    const start = (room - size) * focus
+    const from = Math.max(0, start)
+    const to = Math.min(room, start + size)
+    return {
+      from,
+      length: to - from,
+      before: (from - start) / size,
+      after: (start + size - to) / size,
+    }
+  }
+  const x = along(slide.width, image.width * scale, image.focusX)
+  const y = along(slide.height, image.height * scale, image.focusY)
+  return {
+    id: image.id,
+    x: x.from,
+    y: y.from,
+    width: x.length,
+    height: y.length,
+    crop: { left: x.before, top: y.before, right: x.after, bottom: y.after },
+  }
 }
 
 /** One text box saying `text`, which decides its font when it doesn't set one. */
@@ -74,7 +102,7 @@ export function layoutServiceSlide(
     width: frame.width,
     height: frame.height,
     background: frame.background,
-    ...(slide.design.image && { image: cropToFill(slide.design.image, frame) }),
+    ...(slide.design.image && { image: placeImage(slide.design.image, frame) }),
     shapes: [],
     boxes,
     warnings: [],

@@ -64,8 +64,15 @@ export interface PptxImage {
 
 export interface PptxSlide {
   background: Colour
-  /** Fills the slide behind everything else, cropped by shares of the image; its id is a key of the document's images. */
-  image?: { id: string; crop: { left: number; top: number; right: number; bottom: number } }
+  /** Behind everything else, cropped by shares of the image; its id is a key of the document's images. */
+  image?: {
+    id: string
+    x: number
+    y: number
+    width: number
+    height: number
+    crop: { left: number; top: number; right: number; bottom: number }
+  }
   /** Drawn first, behind the text boxes. */
   shapes?: PptxShape[]
   boxes: PptxTextBox[]
@@ -194,11 +201,11 @@ function shapeXml(shape: PptxShape, id: number): string {
 }
 
 /**
- * A picture filling the slide, cropped by shares of its width and height. Not a
+ * A picture behind the text, cropped by shares of its width and height. Not a
  * background fill: some apps ignore the crop there and squash
  * the image. Locked, so it isn't moved by accident when editing the text.
  */
-function imageXml(image: NonNullable<PptxSlide['image']>, doc: PptxDocument, id: number): string {
+function imageXml(image: NonNullable<PptxSlide['image']>, id: number): string {
   // Thousandths of a percent.
   const side = (name: string, share: number) => {
     const value = Math.round(share * 100_000)
@@ -211,7 +218,7 @@ function imageXml(image: NonNullable<PptxSlide['image']>, doc: PptxDocument, id:
     '<p:cNvPicPr><a:picLocks noGrp="1" noSelect="1" noMove="1" noResize="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
     `<p:blipFill><a:blip r:embed="${IMAGE_REL}"/><a:srcRect${crop}/>` +
     '<a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
-    `<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(doc.width)}" cy="${emu(doc.height)}"/></a:xfrm>` +
+    `<p:spPr><a:xfrm><a:off x="${emu(image.x)}" y="${emu(image.y)}"/><a:ext cx="${emu(image.width)}" cy="${emu(image.height)}"/></a:xfrm>` +
     '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
   )
 }
@@ -266,7 +273,7 @@ function slideXml(slide: PptxSlide, doc: PptxDocument): string {
     `<p:sld ${PML_NAMESPACES}><p:cSld>` +
     (slide.background === doc.background ? '' : backgroundXml(slide.background)) +
     spTree(
-      (slide.image ? imageXml(slide.image, doc, 2) : '') +
+      (slide.image ? imageXml(slide.image, 2) : '') +
         shapes.map((shape, i) => shapeXml(shape, i + first)).join('') +
         slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + first)).join(''),
     ) +

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { presetFromFile, presetToFile, type Preset } from '@wallwriting/core'
+import { imagesForFile, keepFileImages } from '~/lib/slide-images'
 import { safeFileName, saveFile } from '~/lib/save-file'
 import { useEditorStore } from '~/stores/editor'
 import { usePresetsStore } from '~/stores/presets'
@@ -55,8 +56,9 @@ async function undoRemove(id: string) {
   await entry?.undo()
 }
 
-function exportPreset(preset: Preset) {
-  saveFile(`${safeFileName(preset.name)}.json`, presetToFile(preset), 'application/json')
+async function exportPreset(preset: Preset) {
+  const images = await imagesForFile(preset.serviceSlides ?? [])
+  saveFile(`${safeFileName(preset.name)}.json`, presetToFile(preset, images), 'application/json')
 }
 
 async function importFile(event: Event) {
@@ -72,14 +74,23 @@ async function importFile(event: Event) {
   // A name already used gets a number, like versions.
   let name = result.name
   for (let n = 2; presets.nameProblem(name); n++) name = `${result.name} ${n}`
-  const created = await presets.create(name, result.settings, result.unknown)
+  const slides = await keepFileImages(result.serviceSlides, result.images)
+  const damaged = result.damagedSlides + slides.damaged
+  const created = await presets.create(name, result.settings, {
+    unknown: result.unknown,
+    serviceSlides: slides.designs,
+  })
   drafts.value[created.id] = created.name
   notice.value = {
     kind: 'ok',
-    text:
+    text: [
       result.dropped.length > 0
         ? t('presets.importedSome', { name, dropped: result.dropped.join(', ') })
         : t('presets.imported', { name }),
+      damaged > 0 ? t('presets.damagedSlides', { n: damaged }, damaged) : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
   }
 }
 </script>
