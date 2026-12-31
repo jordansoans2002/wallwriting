@@ -13,64 +13,105 @@ concurrency:
 permissions:
   contents: read
 
+# One job per main step, so each shows separately on the pull request.
 jobs:
-  check:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      # pnpm version comes from `packageManager` in package.json.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm lint
+
+  typecheck:
+    name: Type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       - run: pnpm typecheck
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       - run: pnpm test
 
-      # Sample exports, checked with Microsoft's Open XML validator (docs/tech/ppt-generation.md).
+  # Sample exports, checked with Microsoft's Open XML validator (docs/tech/ppt-generation.md).
+  ppt:
+    name: PPT validation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Make sample PPT files
+        run: pnpm --filter @wallwriting/core test-ppts
       - name: Check PPT files
-        if: github.event_name == 'pull_request'
-        run: |
-          pnpm --filter @wallwriting/core test-ppts
-          dotnet run --project tools/pptx-validate -c Release -- test-output/ppt
+        run: dotnet run --project tools/pptx-validate -c Release -- test-output/ppt
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       # The version shown in the app: the commit, for staging (docs/tech/hosting.md).
       - run: echo "NUXT_PUBLIC_APP_VERSION=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - run: pnpm build
+      # The built site, for the Playwright tests and the staging deploy below.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: apps/web/.output/public/
+          retention-days: 7
 
-      # End-to-end smoke tests on pull requests (docs/tech/code-quality.md#ci-github-actions).
+  # End-to-end smoke tests on pull requests (docs/tech/code-quality.md#ci-github-actions).
+  e2e:
+    name: Playwright tests
+    needs: build
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: apps/web/.output/public
       - name: Install Playwright's Chromium
-        if: github.event_name == 'pull_request'
         run: pnpm --filter @wallwriting/web exec playwright install --with-deps chromium
       - name: Playwright tests
-        if: github.event_name == 'pull_request'
         run: pnpm --filter @wallwriting/web test:e2e
       - uses: actions/upload-artifact@v7
-        if: failure() && github.event_name == 'pull_request'
+        if: failure()
         with:
           name: playwright-report
           path: apps/web/playwright-report/
           retention-days: 7
 
-      # The built site, for the staging deploy below.
-      - uses: actions/upload-artifact@v7
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          name: site
-          path: apps/web/.output/public/
-          retention-days: 7
+  # Passes only if nothing above failed. The branch rule on main requires this one
+  # (docs/deployment.md), so jobs can be added or renamed without changing the rule.
+  check:
+    needs: [lint, typecheck, test, ppt, build, e2e]
+    # Always runs: GitHub counts a skipped required check as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
 
   # Every push to main that passes the checks goes to https://staging.wallwriting.app
   # (docs/deployment.md).
   deploy-staging:
     name: Deploy staging
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # `!cancelled()` because the pull-request-only jobs are skipped on main, and
+    # without it GitHub would skip this job too.
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: staging
