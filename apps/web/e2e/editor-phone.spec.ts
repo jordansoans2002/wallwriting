@@ -101,3 +101,16 @@ test('songs are reordered by touch in the drawer', async ({ page }) => {
   await expect(songs.nth(1)).toContainText('ಯೇಸು ನನ್ನ ಬೆಳಕು')
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('tapping a slide shows its lines in both versions, the hidden one when opened', async ({
+  page,
+}) => {
+  const slide = page.getByRole('region', { name: 'Preview' }).locator('figure').nth(6)
+  await slide.tap()
+  await expect(slide).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('.cm-lyrics-highlight', { hasText: 'ಆತನ ಪ್ರೀತಿ' })).toBeInViewport()
+
+  await page.getByRole('tab', { name: /2nd/ }).tap()
+  const second = page.locator('.cm-lyrics-highlight', { hasText: 'His love is boundless' })
+  await expect(second).toBeInViewport({ ratio: 1 })
+})

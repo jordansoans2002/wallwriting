@@ -2,7 +2,13 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view'
-import { lyricsDecorations, lyricsTheme, type LineWarning } from '~/lib/lyrics-editor/decorations'
+import {
+  highlightLines,
+  lineHighlight,
+  lyricsDecorations,
+  lyricsTheme,
+  type LineWarning,
+} from '~/lib/lyrics-editor/decorations'
 
 export interface CursorPosition {
   /** 1-based line number. */
@@ -27,7 +33,8 @@ const props = withDefaults(
 const model = defineModel<string>({ required: true })
 
 const emit = defineEmits<{
-  cursor: [position: CursorPosition]
+  /** `focused` is false when the text changed from outside while the cursor was elsewhere. */
+  cursor: [position: CursorPosition, focused: boolean]
 }>()
 
 const host = useTemplateRef<HTMLDivElement>('host')
@@ -57,10 +64,14 @@ onMounted(() => {
           breakMarker: () => props.breakMarker,
           warnings: () => props.warnings,
         }),
+        lineHighlight,
         lyricsTheme,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) model.value = update.state.doc.toString()
-          if (update.docChanged || update.selectionSet) emit('cursor', cursorOf(update.state))
+          const entered = update.focusChanged && update.view.hasFocus
+          if (update.docChanged || update.selectionSet || entered) {
+            emit('cursor', cursorOf(update.state), update.view.hasFocus)
+          }
         }),
       ],
     }),
@@ -80,14 +91,38 @@ watch(
   () => view?.dispatch({}),
 )
 
+// How long the lines of a clicked slide stay highlighted.
+const HIGHLIGHT_MS = 1500
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
+
 onBeforeUnmount(() => {
+  clearTimeout(highlightTimer)
   view?.destroy()
   view = undefined
 })
 
 defineExpose({
   focus: () => view?.focus(),
-  /** Moves the cursor to a line and scrolls it into view (used when a preview slide is clicked). */
+  /** Scrolls to some lines and briefly highlights them, leaving the cursor where it is. */
+  showLines(from: number, to: number) {
+    if (!view) return
+    const { doc } = view.state
+    const line = (n: number) => doc.line(Math.min(Math.max(n, 1), doc.lines))
+    view.dispatch({
+      effects: [
+        highlightLines.of({ from, to }),
+        EditorView.scrollIntoView(EditorSelection.range(line(from).from, line(to).to), {
+          y: 'center',
+        }),
+      ],
+    })
+    clearTimeout(highlightTimer)
+    highlightTimer = setTimeout(
+      () => view?.dispatch({ effects: highlightLines.of(null) }),
+      HIGHLIGHT_MS,
+    )
+  },
+  /** Moves the cursor to a line and scrolls it into view. */
   goToLine(lineNumber: number) {
     if (!view) return
     const line = view.state.doc.line(Math.min(Math.max(lineNumber, 1), view.state.doc.lines))

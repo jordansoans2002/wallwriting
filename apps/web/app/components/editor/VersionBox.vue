@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { SelectItem } from '@nuxt/ui'
 import { detectSections, type SongItem } from '@wallwriting/core'
+import { useElementSize } from '@vueuse/core'
 import { lyricLineFits } from '~/lib/preview/slides'
 import { useEditorStore } from '~/stores/editor'
+import { usePreviewLinkStore } from '~/stores/preview-link'
 
 // One lyrics box. The dropdown above it picks which version it shows, so the
 // order of versions is set here (docs/tech/ui.md#screen-layout).
@@ -11,6 +13,7 @@ const props = defineProps<{ item: SongItem; position: 0 | 1 }>()
 const { t } = useI18n()
 const toast = useToast()
 const editor = useEditorStore()
+const link = usePreviewLinkStore()
 
 const NONE = '__none__'
 
@@ -35,6 +38,23 @@ const lineWarnings = computed(() =>
         message: t(`preview.lineWarning.${f.warning}`),
       }))
     : [],
+)
+
+// A clicked preview slide: show its lines here. A box hidden behind the other
+// tab can't scroll, so it does this when it's next shown.
+const lyricsBox = useTemplateRef<{ showLines: (from: number, to: number) => void }>('lyricsBox')
+const lyricsArea = useTemplateRef<HTMLElement>('lyricsArea')
+const { width: lyricsWidth } = useElementSize(lyricsArea)
+let shownClick: typeof link.clicked = null
+watch(
+  [() => link.clicked, () => lyricsWidth.value > 0],
+  ([clicked, visible]) => {
+    if (!clicked || !visible || clicked === shownClick) return
+    shownClick = clicked
+    const lines = editor.preview.slides[clicked.index]?.slide?.versions[props.position]
+    if (lines) lyricsBox.value?.showLines(lines.fromLine, lines.toLine)
+  },
+  { flush: 'post' },
 )
 
 const breakMarker = computed(() => editor.breakMarkerOf(props.item))
@@ -130,9 +150,10 @@ function pickLanguage(language: string) {
       />
     </header>
 
-    <div class="min-h-0 flex-1 overflow-hidden">
+    <div ref="lyricsArea" class="min-h-0 flex-1 overflow-hidden">
       <LyricsEditor
         v-if="version"
+        ref="lyricsBox"
         :key="version.id"
         v-model="version.lyrics"
         :break-marker="breakMarker"
@@ -140,6 +161,7 @@ function pickLanguage(language: string) {
         class="h-full"
         :placeholder="t('editor.lyricsPlaceholder')"
         :aria-label="t('editor.lyricsLabel', { version: version.name })"
+        @cursor="(at, focused) => link.cursorMoved(version!.id, at.line, focused)"
       />
       <p v-else class="p-4 text-sm text-muted">{{ t('editor.chooseVersion') }}</p>
     </div>

@@ -172,6 +172,7 @@
       "lines-differ": "Line counts differ: not split",
       "group-size": "Lines per slide not a multiple of the group"
     },
+    "notShown": "This stanza isn’t in the presentation",
     "empty": "No slides yet"
   },
   "settings": {

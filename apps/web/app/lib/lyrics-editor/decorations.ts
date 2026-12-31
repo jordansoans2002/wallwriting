@@ -1,5 +1,5 @@
 import { classifyLine, DEFAULT_BREAK_MARKER, findChords } from '@wallwriting/core'
-import type { Extension, Range } from '@codemirror/state'
+import { StateEffect, StateField, type Extension, type Range } from '@codemirror/state'
 import {
   Decoration,
   type DecorationSet,
@@ -79,6 +79,32 @@ export function lyricsDecorations(options: LyricsDecorationOptions = {}): Extens
   )
 }
 
+/** Highlights whole lines, `from` to `to` (1-based); null takes the highlight away. */
+export const highlightLines = StateEffect.define<{ from: number; to: number } | null>()
+
+const highlightedLine = Decoration.line({ class: 'cm-lyrics-highlight' })
+
+/** Draws the lines set with `highlightLines`. */
+export const lineHighlight: Extension = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(highlighted, tr) {
+    let result = highlighted.map(tr.changes)
+    for (const effect of tr.effects) {
+      if (!effect.is(highlightLines)) continue
+      const ranges: Range<Decoration>[] = []
+      if (effect.value) {
+        const to = Math.min(effect.value.to, tr.state.doc.lines)
+        for (let n = Math.max(effect.value.from, 1); n <= to; n++) {
+          ranges.push(highlightedLine.range(tr.state.doc.line(n).from))
+        }
+      }
+      result = Decoration.set(ranges)
+    }
+    return result
+  },
+  provide: (field) => EditorView.decorations.from(field),
+})
+
 /** Looks like a normal text box, using Nuxt UI's colour variables so dark mode works. */
 export const lyricsTheme = EditorView.theme({
   '&': {
@@ -103,6 +129,10 @@ export const lyricsTheme = EditorView.theme({
   },
   '.cm-line': {
     padding: '0 0.75rem',
+    transition: 'background-color 0.4s',
+  },
+  '.cm-lyrics-highlight': {
+    backgroundColor: 'color-mix(in oklab, var(--ui-primary) 20%, transparent)',
   },
   '.cm-lyrics-label': {
     color: 'var(--ui-primary)',

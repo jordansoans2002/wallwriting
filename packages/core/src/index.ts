@@ -56,6 +56,7 @@ export {
   type LineInfo,
 } from './lyrics/lines'
 export { detectSections, type DetectResult } from './lyrics/detect'
+export { slidesAtLine, type SlidesAtLine } from './lyrics/cursor'
 export {
   breakRulesFrom,
   breakRulesOf,

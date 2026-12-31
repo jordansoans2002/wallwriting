@@ -29,7 +29,7 @@ Rebuilds what the current app does, on the new design. Songs are typed or pasted
    - **Build the editor frame** in Nuxt UI from the wireframes, with sample songs, and review the look (colours, dark mode) on it. Then add the Phase 1 features below to it. *Done 2026-12-13 on `feature/editor-frame`: desktop and phone layouts, look decided ([ui.md § Look](tech/ui.md#look)); Playwright smoke tests in CI.*
    - **Slide fonts.** *Done 2026-12-27:* three fonts for each of 10 scripts ([fonts.md](tech/fonts.md#bundled-fonts-2026-12-27)).
    - **PPT export.** *Built 2026-12-27:* the file (slide order, sections, speaker notes, fades, embedded fonts), the export summary and the export buttons. Still to test in PowerPoint on Windows.
-   - **Left in Phase 1:** the preview linked to the lyrics (cursor following, click to scroll).
+   - **Preview linked to the lyrics.** *Built 2026-12-31:* the preview follows the cursor, and clicking a slide scrolls the lyrics to it ([preview.md](features/preview.md#cursor-and-click)).
 
 Items 2 and 3 are the riskiest assumptions, so they come first.
 

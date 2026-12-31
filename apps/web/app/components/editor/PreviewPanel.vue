@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
 import type { PreviewSlide } from '~/lib/preview/slides'
+import { usePreviewLinkStore } from '~/stores/preview-link'
 
 // The preview strip below the lyrics: every slide of the song, all the same size,
 // with its section label underneath (docs/features/preview.md). The minimise
@@ -10,23 +11,15 @@ const props = defineProps<{ slides: PreviewSlide[]; compact?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
+const link = usePreviewLinkStore()
 
 const view = ref<'audience' | 'stage'>('audience')
 
-// Stand-in until the preview follows the lyrics cursor (Preview feature):
-// clicking a slide marks it as the current one.
-const current = ref(0)
-watch(
-  () => props.slides,
-  (now, before) => {
-    if (now.length !== before?.length) current.value = Math.min(current.value, now.length - 1)
-  },
-)
 const warningCount = computed(() => props.slides.filter((s) => s.warnings.length).length)
 
 // Slides fill the strip's height, so dragging the divider makes them bigger.
 const strip = useTemplateRef<HTMLElement>('strip')
-const { height: stripHeight } = useElementSize(strip)
+const { width: stripWidth, height: stripHeight } = useElementSize(strip)
 // Room for the label below and the selection ring above (pt-1).
 const LABEL_SPACE = 32
 const aspect = computed(() => {
@@ -36,6 +29,36 @@ const aspect = computed(() => {
 const slideWidth = computed(() =>
   Math.max(props.compact ? 64 : 120, Math.round((stripHeight.value - LABEL_SPACE) * aspect.value)),
 )
+
+// Keeps the current slide in the middle. It glides when another slide becomes
+// current, and jumps when the strip itself changes (opened, resized). Lyrics
+// shown on several slides (a repeated chorus) don't scroll the strip.
+function centre(behavior: ScrollBehavior) {
+  const box = strip.value
+  const [index, ...others] = link.current
+  if (!box || index === undefined || others.length > 0) return
+  const slide = box.querySelectorAll('figure')[index]
+  if (!slide) return
+  const left = slide.offsetLeft - (box.clientWidth - slide.offsetWidth) / 2
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  box.scrollTo({ left, behavior: still ? 'instant' : behavior })
+}
+// A clicked slide stays under the pointer until the pointer leaves the strip.
+let centredClick: typeof link.clicked = null
+watch(
+  [() => link.current.join(), () => link.clicked, () => props.slides.length],
+  () => {
+    if (!link.clicked) centre('smooth')
+  },
+  { flush: 'post' },
+)
+function pointerLeft(event: PointerEvent) {
+  // A finger "leaves" as soon as it lifts, which would move the slide on every tap.
+  if (event.pointerType === 'touch' || !link.clicked || link.clicked === centredClick) return
+  centredClick = link.clicked
+  centre('smooth')
+}
+watch([strip, slideWidth, stripWidth], () => centre('instant'), { flush: 'post' })
 
 function labelOf(slide: PreviewSlide) {
   if (slide.kind === 'title') return t('preview.titleSlide')
@@ -71,6 +94,9 @@ function show(which: 'audience' | 'stage') {
       <UBadge v-if="warningCount" color="warning" variant="soft" icon="i-lucide-triangle-alert">
         {{ t('preview.warnings', warningCount) }}
       </UBadge>
+      <span v-if="open && link.notShown" class="min-w-0 truncate text-sm text-muted" role="status">
+        {{ t('preview.notShown') }}
+      </span>
       <div class="flex-1" />
       <UTooltip v-if="open" :text="t('preview.minimise')">
         <UButton
@@ -87,18 +113,20 @@ function show(which: 'audience' | 'stage') {
     <div
       v-if="open"
       ref="strip"
-      class="flex min-h-0 flex-1 items-start overflow-x-auto pt-1 pb-2"
+      class="relative flex min-h-0 flex-1 items-start overflow-x-auto pt-1 pb-2"
       :class="compact ? 'gap-2 px-2' : 'gap-3 px-4'"
+      @pointerleave="pointerLeft"
     >
       <figure
         v-for="(slide, i) in slides"
         :key="slide.id"
         class="flex shrink-0 cursor-pointer flex-col items-center gap-1"
-        @click="current = i"
+        :aria-current="link.current.includes(i) || undefined"
+        @click="link.clickSlide(i)"
       >
         <div
           class="relative rounded-sm"
-          :class="i === current ? 'ring-3 ring-primary' : 'ring-1 ring-accented'"
+          :class="link.current.includes(i) ? 'ring-3 ring-primary' : 'ring-1 ring-accented'"
         >
           <SlideView :layout="slide.layout" :width="slideWidth" />
           <UBadge
@@ -114,7 +142,7 @@ function show(which: 'audience' | 'stage') {
         </div>
         <figcaption
           class="text-xs"
-          :class="i === current ? 'font-semibold text-primary' : 'text-muted'"
+          :class="link.current.includes(i) ? 'font-semibold text-primary' : 'text-muted'"
         >
           {{ labelOf(slide) }}
         </figcaption>
