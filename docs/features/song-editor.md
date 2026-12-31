@@ -28,7 +28,10 @@
 
 *(Decided 2026-12-13.)* Naming rules are in [songs.md § Lyric versions](songs.md#lyric-versions).
 
-- **New version:** the version dropdown above each lyrics box has **New version – another script** and **New version – translation**. An empty version opens in that box, called "New version".
+- **Typing or pasting into an empty box creates the version.** *(Decided 2026-12-31.)* Nothing has to be picked from the dropdown first. A box left empty shows nothing on the slides.
+  - The new version is a **script**. The app can't tell another script from a translation, so the second box has a **Script / Translation** switch beside the dropdown.
+  - If its text is cleared, the version is removed on leaving the box, unless the user has named it or picked its language.
+- **New version:** for adding a version when the box already shows one, the version dropdown above each lyrics box has **New version – another script** and **New version – translation**. An empty version opens in that box, called "New version".
 - **The name fills in from the lyrics:** once text is typed or pasted, the version is named after its script ("Kannada", "English (meaning)"), and follows the text until the user names it. Renaming it, or picking a language, stops this.
 - **Script used by several languages** (Devanagari, Bengali) with no song language set: a line in the box footer asks **"Which language?"** with a button for each language and **Other…**. Picking one names the version and sets the song's language if it's empty.
 - **Manage versions…** in the dropdown opens a dialog listing the song's versions: a **name** field (required, unique ignoring case), **Script / Translation**, and **Remove**, with **Undo** shown in the dialog in place of the removed version (a notice behind the dialog couldn't be clicked). Switching a version named after its language between script and translation adds or drops "(meaning)".
