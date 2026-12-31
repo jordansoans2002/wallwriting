@@ -19,11 +19,12 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 
 ## Operator view
 
+- **Presenting always starts here** *(decided 2027-01-01)*. Switching to the editor lasts until the presentation is stopped.
 - **Current** and **next** slide, large, plus all slides of the presentation.
 - **Song list on the left**, the same Songs panel as in the editor *(changed 2026-12-12: was on the right)*:
   - **click** a song to scroll to its slides;
-  - **double-click** a song to show its first slide;
-  - **add a song** from a search box under the list.
+  - no adding songs here: a new song needs its lyrics, so it's added in the editor *(changed 2027-01-01; was a search box under the list. To look at again in Phase 3, when library songs come with their lyrics)*.
+- **One click shows a slide** *(changed 2027-01-01; was double-click)*.
 - The **Presentations** panel is there too: opening another presentation while presenting asks first. The display keeps the current slide until a slide from the new presentation is shown.
 - Song title, section label and slide number ("3 / 8") for orientation.
 
@@ -42,7 +43,7 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 | Action | How |
 |---|---|
 | Next / previous slide | Arrow keys, and **Page Up / Page Down** (which presentation clickers send) |
-| Next / previous song | **Ctrl + ↑ / ↓** |
+| Next / previous song | **Ctrl + ↑ / ↓** (**Cmd** on a Mac, which keeps Ctrl + ↑ / ↓ for itself) |
 | **Black screen** | **B**: the screen goes black; press again to return. It **stays black** when moving to another slide, so the next song can be lined up behind it *(2027-01-01)* |
 | **Clear text** | Hides the lyrics, keeps the background. Lasts for the **current slide only**: the next slide shows its text *(2027-01-01)* |
 | **Jump to a section** | Type its label: **1**, **2**… for stanzas, **C** for chorus, when labels exist. Goes to the **next** one in the song, or back to the nearest if there's none ahead. Within that section already, goes to its first slide |
@@ -54,13 +55,13 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 
 ## Avoiding accidental changes on screen
 
-- **Single click selects or scrolls; double-click presents**, everywhere.
+- **In the editor, single click selects or scrolls; double-click presents.** In the operator view, which is only for presenting, **one click on a slide shows it** *(changed 2027-01-01)*.
 - **Slide controls only work when the cursor isn't in a text box**, e.g. after pressing **Esc** or clicking the preview. In the lyrics box, arrow keys move the cursor as usual.
 - **Editing a song that's on screen:** edits appear the **next time a slide is shown**. The slide on screen doesn't change while someone types.
 
 ## Other
 
-- **Add a song while presenting:** search for and add a song without leaving the display. The audience sees nothing until the operator moves to it.
+- **Add a song while presenting:** switch to the editor and add it there; the display carries on. The audience sees nothing until the operator moves to it.
 - **Fade between slides:** an option in **Presentation settings** (saved in the preset). The same option adds fades to exported PPTs, with the same fixed short duration ([export.md](export.md)).
 
 ## Remote control from a phone
@@ -84,4 +85,4 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 
 - **Livestream output** (lyrics on a transparent or green background).
 - **Live follow-along** on congregation phones.
-- **Showing slides from the phone** ([desktop-and-phone.md](desktop-and-phone.md)).
+- **Showing slides from the phone** ([desktop-and-phone.md](desktop-and-phone.md)), mostly to a wireless display. Discussed 2027-01-01 and kept for later. A first step could be **This screen only** on a phone that's mirrored to the TV, moving on with taps and swipes; seeing the controls on the phone while the TV shows the slide needs the Android app.

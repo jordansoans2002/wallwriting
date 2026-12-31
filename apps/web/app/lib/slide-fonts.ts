@@ -2,7 +2,14 @@
 // of their own ("Slide Noto Sans"), so slides are always drawn and measured with
 // the files the PPT embeds, never with the screen's own copy of Noto Sans
 // (main.css) or one installed on the computer.
-import { BUNDLED_FONTS, bundledFont, fontFilePath, type FontStyle } from '@wallwriting/core'
+import {
+  BUNDLED_FONTS,
+  bundledFont,
+  fontFilePath,
+  type FontStyle,
+  type SlideBox,
+  type SlideLayout,
+} from '@wallwriting/core'
 
 const cssName = (family: string) => `Slide ${family}`
 
@@ -35,4 +42,13 @@ const FALLBACKS = BUNDLED_FONTS.filter((f) => f.family.startsWith('Noto Sans'))
 export function slideFontFamily(family: string): string {
   const name = bundledFont(family) ? cssName(family) : family
   return `'${name}', ${FALLBACKS}, sans-serif`
+}
+
+/** A box's font as CSS, for loading it; the size makes no difference. */
+export function slideFontOf(box: Pick<SlideBox, 'font' | 'bold' | 'italic'>): string {
+  return `${box.italic ? 'italic ' : ''}${box.bold ? 700 : 400} 40px ${slideFontFamily(box.font)}`
+}
+/** Every font some slides use. */
+export function slideFontsOf(layouts: readonly SlideLayout[]): string[] {
+  return [...new Set(layouts.flatMap((l) => l.boxes.map(slideFontOf)))].sort()
 }

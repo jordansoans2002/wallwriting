@@ -2,6 +2,7 @@
 import type { SplitterItem } from '@nuxt/ui'
 import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { useEditorStore } from '~/stores/editor'
+import { useLiveStore } from '~/stores/live'
 import { useRecentStore } from '~/stores/recent'
 import { useServiceStore } from '~/stores/service'
 import { EDITOR_WIDTHS, type LeftPanel, type RightTab } from '~/composables/useEditorLayout'
@@ -12,6 +13,7 @@ const { t } = useI18n()
 const editor = useEditorStore()
 const recent = useRecentStore()
 const service = useServiceStore()
+const live = useLiveStore()
 const { label } = usePresentationLabel()
 useHead({
   // The presentation's name or song titles first, so tabs can be told apart.
@@ -28,7 +30,9 @@ useHead({
 
 // This tab's presentation after a refresh, or a blank one; My presets and the
 // last used settings (docs/features/presentations.md#kept-on-this-device).
-onMounted(() => void recent.start())
+// Then the display window it was presenting to, if it was.
+onMounted(() => void recent.start().then(() => live.resume()))
+onBeforeUnmount(() => live.stop())
 const { left, right, drawer, previewOpen, isPhone, openDrawer } = useEditorLayout()
 
 // Phones: the preview minimises itself while the on-screen keyboard is open,
@@ -76,10 +80,13 @@ const rightDrawerTabs = computed<{ id: RightTab; label: string }[]>(() => [
       ]),
 ])
 
+// In the operator view, a section under the other panels has every slide.
 const leftTabs = computed(() => [
   { id: 'presentations' as const, label: t('panels.presentations') },
   { id: 'songs' as const, label: t('panels.songs') },
-  { id: 'slides' as const, label: t('panels.slides') },
+  ...(live.operator && !isPhone.value
+    ? []
+    : [{ id: 'slides' as const, label: t('panels.slides') }]),
 ])
 const rightTabs = computed<{ id: RightTab; label: string }[]>(() => [
   { id: 'presentation-settings', label: t('panels.presentationSettings') },
@@ -90,6 +97,11 @@ const rightTabs = computed<{ id: RightTab; label: string }[]>(() => [
         { id: 'song-details' as const, label: t('panels.songDetails') },
       ]),
 ])
+
+const leftOpen = computed<LeftPanel | null>({
+  get: () => (live.operator && left.value === 'slides' ? 'songs' : left.value),
+  set: (tab) => (left.value = tab),
+})
 
 // The left panel's width, in px, remembered. It never squeezes the lyrics below
 // one box: the room left for it depends on whether the right panel is open.
@@ -137,15 +149,17 @@ const slides = computed(() => editor.preview.slides)
   <div v-else-if="isPhone" class="flex h-dvh flex-col bg-default">
     <!-- Phone: the same panels, in drawers over the editor. -->
     <EditorTopBar phone @open-left="openDrawer('left')" @open-right="openDrawer('right')" />
+    <EditorLiveBar v-if="live.on" compact />
     <EditorExportDialog />
 
     <main class="flex min-h-0 flex-1 flex-col">
       <EditorContinueBar />
-      <EditorSlideArea v-if="slideOpen" compact class="min-h-0 flex-1" />
+      <EditorOperatorView v-if="live.operator" compact />
+      <EditorSlideArea v-else-if="slideOpen" compact class="min-h-0 flex-1" />
       <EditorSongArea v-else compact />
     </main>
     <div
-      v-if="!slideOpen"
+      v-if="!slideOpen && !live.operator"
       :class="
         phonePreviewOpen ? 'flex h-44 shrink-0 [@media(max-height:500px)]:h-28' : 'flex shrink-0'
       "
@@ -190,20 +204,23 @@ const slides = computed(() => editor.preview.slides)
 
   <div v-else class="flex h-dvh flex-col bg-default">
     <EditorTopBar />
+    <EditorLiveBar v-if="live.on" />
     <EditorExportDialog />
+    <EditorPresentDialog />
 
     <div ref="columnsRow" class="flex min-h-0 flex-1">
-      <EditorEdgeTabs v-model="left" side="left" :label="t('panels.left')" :tabs="leftTabs" />
+      <EditorEdgeTabs v-model="leftOpen" side="left" :label="t('panels.left')" :tabs="leftTabs" />
 
-      <template v-if="left">
+      <template v-if="leftOpen">
         <div
-          :id="`panel-${left}`"
-          class="flex shrink-0 border-r border-default"
+          :id="`panel-${leftOpen}`"
+          class="flex shrink-0 flex-col border-r border-default"
           :style="{ width: `${leftShown}px` }"
         >
-          <EditorPresentationsPanel v-if="left === 'presentations'" />
-          <EditorSlidesPanel v-else-if="left === 'slides'" />
-          <EditorSongsPanel v-else />
+          <EditorPresentationsPanel v-if="leftOpen === 'presentations'" class="min-h-0 flex-1" />
+          <EditorSlidesPanel v-else-if="leftOpen === 'slides'" class="min-h-0 flex-1" />
+          <EditorSongsPanel v-else class="min-h-0 flex-1" />
+          <EditorLiveSlides v-if="live.operator && service.slides.length > 0" />
         </div>
         <EditorPanelResizer
           v-model="leftWidth"
@@ -215,7 +232,8 @@ const slides = computed(() => editor.preview.slides)
 
       <main class="flex min-w-0 flex-1 flex-col">
         <EditorContinueBar />
-        <EditorSlideArea v-if="slideOpen" class="min-h-0 flex-1" />
+        <EditorOperatorView v-if="live.operator" />
+        <EditorSlideArea v-else-if="slideOpen" class="min-h-0 flex-1" />
         <USplitter
           v-else
           id="editor-rows"
@@ -240,7 +258,7 @@ const slides = computed(() => editor.preview.slides)
           </template>
         </USplitter>
         <EditorPreviewPanel
-          v-if="!previewOpen && !slideOpen"
+          v-if="!previewOpen && !slideOpen && !live.operator"
           v-model:open="previewOpen"
           :slides="slides"
         />

@@ -276,7 +276,9 @@ const withSlides: Presentation = {
       },
       0.75,
     ),
-    serviceSlide('notices', 'Notices', [box('Text', 0.4, { text: 'Not placed: left out' })]),
+    serviceSlide('notices', 'Notices', [box('Text', 0.4, { text: 'Hidden: left out' })], {
+      hidden: true,
+    }),
   ],
 }
 

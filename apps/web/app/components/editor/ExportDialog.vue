@@ -122,12 +122,12 @@ function goTo(id: string) {
   service.open(id)
 }
 
-/** Every song and slide in order, then the slides without a position. */
+/** Every song and slide in the order they're exported, then the hidden slides. */
 const rows = computed<Row[]>(() => {
   const p = target.presentation
   const l = laid.value
   if (!p || !l) return []
-  const { ordered, unplaced } = presentationOrder({
+  const { ordered, unplaced, hidden } = presentationOrder({
     items: p.items.filter((i) => !target.itemId || i.id === target.itemId),
     serviceSlides: hasSlides.value && withSlides.value ? (p.serviceSlides ?? []) : [],
   })
@@ -159,7 +159,8 @@ const rows = computed<Row[]>(() => {
         service: false,
       }
     }),
-    ...unplaced.map((s) => serviceRow(s, true)),
+    ...unplaced.map((s) => serviceRow(s, false)),
+    ...hidden.map((s) => serviceRow(s, true)),
   ]
 })
 

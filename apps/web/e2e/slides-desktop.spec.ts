@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 
 // Service slides (docs/features/service-slides.md).
 const panel = (page: Page) => page.locator('#panel-slides')
 /** The Songs list: songs, with the slides among them. */
 const songs = (page: Page) => page.locator('#panel-songs').getByRole('listitem')
+/** The line above the slides that aren't placed. */
+const line = (page: Page) => page.locator('#panel-songs').getByText('Not placed', { exact: true })
 const stage = (page: Page) => page.getByTestId('slide-stage')
 const settings = (page: Page) => page.locator('#panel-slide-settings')
 const slideName = (page: Page) => page.getByRole('textbox', { name: /^Slide name/ })
@@ -137,14 +139,17 @@ test('a box is dragged only once selected, jumps to the centre, and resizes', as
   expect(moved.y).toBeGreaterThan(before.y + 40)
 })
 
-test('slides start at the end, and are dragged among the songs', async ({ page }) => {
-  // A new slide starts at the end; a duplicate goes after it.
+test('slides start below the line, and are dragged among the songs', async ({ page }) => {
+  // A new slide isn't placed; nor is a duplicate.
   await addReading(page)
   await panel(page).getByRole('button', { name: 'More actions for Reading' }).click()
   await page.getByRole('menuitem', { name: 'Duplicate' }).click()
   await tab(page, 'Left', 'Songs')
   await expect(songs(page).nth(4)).toHaveText('Reading')
   await expect(songs(page).nth(5)).toHaveText('Reading 2')
+  const y = async (what: Locator) => (await what.boundingBox())!.y
+  expect(await y(line(page))).toBeGreaterThan(await y(songs(page).nth(3)))
+  expect(await y(line(page))).toBeLessThan(await y(songs(page).nth(4)))
 
   // Both dragged behind song 2, one after the other.
   for (const entry of [4, 5]) {
@@ -181,6 +186,45 @@ test('slides start at the end, and are dragged among the songs', async ({ page }
   await page.goto('/')
   await expect(songs(page).nth(0)).toHaveText('Reading')
   await expect(songs(page).nth(2)).toHaveText('Reading 2')
+})
+
+test('the line places a slide after the last song, or takes it out', async ({ page }) => {
+  await addReading(page)
+  await tab(page, 'Left', 'Songs')
+  const y = async (what: Locator) => (await what.boundingBox())!.y
+  const isPlaced = () =>
+    expect.poll(async () => (await y(songs(page).nth(4))) < (await y(line(page))))
+  const move = async (entry: number, to: 'Move up' | 'Move down') => {
+    await songs(page)
+      .nth(entry)
+      .getByRole('button', { name: /^More actions/ })
+      .click()
+    await page.getByRole('menuitem', { name: to }).click()
+  }
+  await isPlaced().toBe(false)
+  await dragTo(page, 4, (await y(line(page))) + 2)
+  await isPlaced().toBe(true)
+  await expect(page.locator('#panel-songs')).toContainText('Drag a slide here')
+
+  await move(4, 'Move down')
+  await isPlaced().toBe(false)
+  await move(4, 'Move up')
+  await isPlaced().toBe(true)
+
+  // Dragged back below.
+  const below = (await line(page).boundingBox())!
+  await dragTo(page, 4, below.y + below.height + 30)
+  await isPlaced().toBe(false)
+
+  // A song can't go below the line.
+  const reading = (await songs(page).nth(4).boundingBox())!
+  await dragTo(page, 3, reading.y + reading.height + 10)
+  await expect(songs(page).nth(3)).toContainText('Holy, Holy, Holy')
+  await songs(page)
+    .nth(3)
+    .getByRole('button', { name: /^More actions/ })
+    .click()
+  await expect(page.getByRole('menuitem', { name: 'Move down' })).toBeDisabled()
 })
 
 test('a hidden slide stays on its card, and comes back where it was', async ({ page }) => {
@@ -244,10 +288,9 @@ test('a box grows with its text, and shrinks back', async ({ page }) => {
   expect((await title.boundingBox())!.height).toBeCloseTo(short.height, 0)
 })
 
-test('songs added at the end go before the slides there', async ({ page }) => {
+test('a song added with an unplaced slide open goes after the last song', async ({ page }) => {
   await addReading(page)
   await tab(page, 'Left', 'Songs')
-  // Also while one of those slides is open.
   await page.getByRole('button', { name: 'Add song' }).click()
   await expect(songs(page)).toHaveCount(6)
   await expect(songs(page).nth(5)).toHaveText('Reading')
@@ -362,7 +405,7 @@ test('Clear songs and details gets ready for the next service', async ({ page })
   await expect(songs(page)).toHaveCount(5)
 })
 
-test('exports placed slides with their image, and says what’s left out', async ({ page }) => {
+test('exports slides with their image, and says what’s left out', async ({ page }) => {
   await addReading(page)
   await settings(page)
     .locator('input[type=file]')
@@ -390,7 +433,13 @@ test('exports placed slides with their image, and says what’s left out', async
   await row.getByRole('button', { name: 'Go to slide' }).click()
   await expect(slideName(page)).toHaveValue('Reading')
 
+  // Not placed: exported at the end.
   await toggle(page, 'Show Reading')
+  await page.getByRole('button', { name: 'Export PPT' }).click()
+  await expect(dialog.getByRole('listitem').last()).toContainText('Reading')
+  await expect(dialog.getByRole('listitem').last()).not.toContainText('Left out')
+  await page.keyboard.press('Escape')
+
   await tab(page, 'Left', 'Songs')
   await dragTo(page, 4, (await songs(page).nth(0).boundingBox())!.y + 2)
   await expect(songs(page).nth(0)).toHaveText('Reading')

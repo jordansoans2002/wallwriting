@@ -92,7 +92,7 @@ export interface ServiceSlide {
   design: ServiceSlideDesign
   /** This week's text, by box id, for the boxes that change each week. */
   details: Record<string, string>
-  /** Where it comes among the songs; null when it was never placed, which also hides it. */
+  /** Where it comes among the songs; null until the user places it. */
   position: ServicePosition | null
   /** Left out of this service. It keeps its position, to go back to when it's shown again. */
   hidden?: boolean
@@ -115,20 +115,19 @@ export function readServiceSlideDesign(data: unknown): ServiceSlideDesign | null
   return ids.size === read.data.boxes.length ? (read.data as ServiceSlideDesign) : null
 }
 
-/** A preset's slides, copied into a presentation: nothing filled in, in order after the last song (null: there are none). */
+/** A preset's slides, copied into a presentation: nothing filled in, and not placed. */
 export function serviceSlidesFrom(
   designs: readonly ServiceSlideDesign[],
   newId: () => string,
-  lastSongId: string | null,
 ): ServiceSlide[] {
-  return designs.map((design, order) => ({
+  return designs.map((design) => ({
     id: newId(),
     presetSlideId: design.id,
     duplicate: false,
     changed: false,
     design: copyDesign(design),
     details: {},
-    position: { after: lastSongId, order },
+    position: null,
   }))
 }
 
@@ -156,20 +155,20 @@ export function hasServiceWork(slide: ServiceSlide): boolean {
     slide.presetSlideId === null ||
     slide.duplicate ||
     slide.changed ||
-    // Hidden, or moved to the start: a preset's slides begin after the last song.
+    // A preset's slides begin shown, but not placed.
     isSlideHidden(slide) ||
-    !slide.position?.after ||
+    slide.position !== null ||
     slide.design.boxes.some((b) => b.weekly && !!slide.details[b.id]?.trim())
   )
 }
 
 /** Whether a slide is left out of this service. */
-export function isSlideHidden(slide: Pick<ServiceSlide, 'position' | 'hidden'>): boolean {
-  return !!slide.hidden || !slide.position
+export function isSlideHidden(slide: Pick<ServiceSlide, 'hidden'>): boolean {
+  return !!slide.hidden
 }
 
-/** A slide in its place in the service. */
-function shownAt(slide: ServiceSlide, position: ServicePosition): ServiceSlide {
+/** A slide in its place in the service, or not placed. */
+function shownAt(slide: ServiceSlide, position: ServicePosition | null): ServiceSlide {
   const shown = { ...slide, position }
   delete shown.hidden
   return shown
@@ -178,50 +177,56 @@ function shownAt(slide: ServiceSlide, position: ServicePosition): ServiceSlide {
 /** The slides shown after a song (null: at the start), in order. */
 export function slidesAfter(slides: readonly ServiceSlide[], songId: string | null) {
   return slides
-    .filter((s) => !isSlideHidden(s) && s.position!.after === songId)
+    .filter((s) => !isSlideHidden(s) && s.position && s.position.after === songId)
     .sort((a, b) => a.position!.order - b.position!.order)
 }
 
 /**
- * Gives slides the places they have in a list of songs and slides, by id. Slides
- * not in the list are hidden, and remember where they were. The slides themselves are put in
- * the same order, so Update "…" keeps it for next time.
+ * Gives slides the places they have in a list of songs and slides, by id, and
+ * takes those in `unplaced` out of the order. Slides in neither are hidden, and
+ * remember where they were. The slides themselves are put in the same order, so
+ * Update "…" keeps it for next time.
  */
 export function arrangeServiceSlides(
   slides: readonly ServiceSlide[],
   ids: readonly string[],
+  unplaced: readonly string[] = [],
 ): ServiceSlide[] {
   const byId = new Map(slides.map((s) => [s.id, s]))
-  const placed: ServiceSlide[] = []
+  const inOrder: ServiceSlide[] = []
   let after: string | null = null
   let order = 0
   for (const id of ids) {
     const slide = byId.get(id)
     if (slide) {
-      placed.push(shownAt(slide, { after, order: order++ }))
+      inOrder.push(shownAt(slide, { after, order: order++ }))
     } else {
       after = id
       order = 0
     }
   }
-  const shown = new Set(placed.map((s) => s.id))
+  for (const id of unplaced) {
+    const slide = byId.get(id)
+    if (slide) inOrder.push(shownAt(slide, null))
+  }
+  const shown = new Set(inOrder.map((s) => s.id))
   let next = 0
-  return slides.map((s) => (shown.has(s.id) ? placed[next++]! : { ...s, hidden: true }))
+  return slides.map((s) => (shown.has(s.id) ? inOrder[next++]! : { ...s, hidden: true }))
 }
 
 /**
- * Where a hidden slide goes back to in a list of songs and shown slides, by id:
- * the place it had, or the end when the song it followed is gone.
+ * Where a hidden slide goes back to in a list of songs and placed slides, by id;
+ * null when it wasn't placed, or the song it followed is gone.
  */
 export function placeToShow(
   slide: ServiceSlide,
   ids: readonly string[],
   songIds: ReadonlySet<string>,
-): number {
-  if (!slide.position) return ids.length
+): number | null {
+  if (!slide.position) return null
   const { after, order } = slide.position
   const song = after === null ? -1 : ids.indexOf(after)
-  if (after !== null && song < 0) return ids.length
+  if (after !== null && song < 0) return null
   let at = song + 1
   while (at < ids.length && at <= song + order && !songIds.has(ids[at]!)) at++
   return at
@@ -232,14 +237,9 @@ export function clearServiceDetails(slides: readonly ServiceSlide[]): ServiceSli
   return slides.map((s) => ({ ...s, details: {} }))
 }
 
-/** Ready for the next service: no details or duplicates, and every slide back after the last song. */
-export function clearForNextService(
-  slides: readonly ServiceSlide[],
-  lastSongId: string | null,
-): ServiceSlide[] {
-  return slides
-    .filter((s) => !s.duplicate)
-    .map((s, order) => ({ ...shownAt(s, { after: lastSongId, order }), details: {} }))
+/** Ready for the next service: no details or duplicates, and no slide hidden or placed. */
+export function clearForNextService(slides: readonly ServiceSlide[]): ServiceSlide[] {
+  return slides.filter((s) => !s.duplicate).map((s) => ({ ...shownAt(s, null), details: {} }))
 }
 
 /** Adds a second use of a slide after it: the same design, not filled in or placed. */
@@ -281,10 +281,14 @@ export function resetServiceSlide(slide: ServiceSlide, preset: ServiceSlideDesig
 export type OrderedItem =
   { kind: 'song'; item: SongItem } | { kind: 'service'; slide: ServiceSlide }
 
-/** The songs with the placed slides among them, and the slides without a place. */
+/**
+ * The songs with the placed slides among them; the slides the user hasn't
+ * placed; and the ones hidden from this service.
+ */
 export function presentationOrder(presentation: Pick<Presentation, 'items' | 'serviceSlides'>): {
   ordered: OrderedItem[]
   unplaced: ServiceSlide[]
+  hidden: ServiceSlide[]
 } {
   const slides = presentation.serviceSlides ?? []
   const after = (songId: string | null) =>
@@ -296,8 +300,12 @@ export function presentationOrder(presentation: Pick<Presentation, 'items' | 'se
       ...after(item.id),
     ]),
   ]
-  const shown = new Set(ordered.flatMap((o) => (o.kind === 'service' ? [o.slide.id] : [])))
-  return { ordered, unplaced: slides.filter((s) => !shown.has(s.id)) }
+  const placed = new Set(ordered.flatMap((o) => (o.kind === 'service' ? [o.slide.id] : [])))
+  return {
+    ordered,
+    unplaced: slides.filter((s) => !placed.has(s.id) && !isSlideHidden(s)),
+    hidden: slides.filter(isSlideHidden),
+  }
 }
 
 /** Songs got new ids (a copied presentation): positions follow them. */

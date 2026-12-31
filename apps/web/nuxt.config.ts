@@ -27,12 +27,13 @@ export default defineNuxtConfig({
   // page: off for the editor and presentation builder, on for reader pages later.
   routeRules: {
     '/': { ssr: false },
+    '/display': { ssr: false },
     '/dev/**': { ssr: false },
   },
 
   nitro: {
     // Pages not linked from `/` must be listed so the static build includes them.
-    prerender: { routes: ['/dev/typing-test', '/dev/ppt-test', '/dev/display-test'] },
+    prerender: { routes: ['/display', '/dev/typing-test', '/dev/ppt-test', '/dev/display-test'] },
   },
 
   i18n: {

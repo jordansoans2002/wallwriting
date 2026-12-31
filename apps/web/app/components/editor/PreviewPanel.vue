@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
 import type { PreviewSlide } from '~/lib/preview/slides'
+import { useEditorStore } from '~/stores/editor'
+import { useLiveStore } from '~/stores/live'
 import { usePreviewLinkStore } from '~/stores/preview-link'
 
 // The preview strip below the lyrics: every slide of the song, all the same size,
@@ -12,6 +14,16 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const link = usePreviewLinkStore()
+const editor = useEditorStore()
+const live = useLiveStore()
+
+/** The slide on the display, when it's one of this song's; -1 for none. */
+const onScreen = computed(() =>
+  live.onScreen && live.onScreen.itemId === editor.selectedId ? live.onScreen.index : -1,
+)
+function present(index: number) {
+  if (live.on && editor.selectedId) live.showPreviewSlide(editor.selectedId, index)
+}
 
 const view = ref<'audience' | 'stage'>('audience')
 
@@ -37,12 +49,23 @@ function centre(behavior: ScrollBehavior) {
   const box = strip.value
   const [index, ...others] = link.current
   if (!box || index === undefined || others.length > 0) return
+  scrollTo(box, index, behavior)
+}
+function scrollTo(box: HTMLElement, index: number, behavior: ScrollBehavior) {
   const slide = box.querySelectorAll('figure')[index]
   if (!slide) return
   const left = slide.offsetLeft - (box.clientWidth - slide.offsetWidth) / 2
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   box.scrollTo({ left, behavior: still ? 'instant' : behavior })
 }
+// While presenting, the strip goes along with the display.
+watch(
+  onScreen,
+  (index) => {
+    if (strip.value && index >= 0) scrollTo(strip.value, index, 'smooth')
+  },
+  { flush: 'post' },
+)
 // A clicked slide stays under the pointer until the pointer leaves the strip.
 let centredClick: typeof link.clicked = null
 watch(
@@ -123,10 +146,17 @@ function show(which: 'audience' | 'stage') {
         class="flex shrink-0 cursor-pointer flex-col items-center gap-1"
         :aria-current="link.current.includes(i) || undefined"
         @click="link.clickSlide(i)"
+        @dblclick="present(i)"
       >
         <div
           class="relative rounded-sm"
-          :class="link.current.includes(i) ? 'ring-3 ring-primary' : 'ring-1 ring-accented'"
+          :class="
+            onScreen === i
+              ? 'ring-4 ring-error'
+              : link.current.includes(i)
+                ? 'ring-3 ring-primary'
+                : 'ring-1 ring-accented'
+          "
         >
           <SlideView :layout="slide.layout" :width="slideWidth" />
           <UBadge
@@ -145,6 +175,9 @@ function show(which: 'audience' | 'stage') {
           :class="link.current.includes(i) ? 'font-semibold text-primary' : 'text-muted'"
         >
           {{ labelOf(slide) }}
+          <span v-if="onScreen === i" class="font-semibold text-error">
+            · {{ t('live.onScreen') }}
+          </span>
         </figcaption>
       </figure>
       <p v-if="slides.length === 0" class="text-sm text-muted">{{ t('preview.empty') }}</p>

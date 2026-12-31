@@ -172,7 +172,7 @@ export const useRecentStore = defineStore('recent', () => {
     } else if (new URL(location.href).searchParams.has('sample')) {
       const p = samplePresentation()
       p.settings = await editor.lastUsedSettings()
-      p.serviceSlides = editor.slidesOfPreset(p.settings.presetId, p.items)
+      p.serviceSlides = editor.slidesOfPreset(p.settings.presetId)
       await holdPresentation(p.id)
       show(p)
     } else {
