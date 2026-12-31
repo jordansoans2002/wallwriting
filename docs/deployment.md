@@ -334,7 +334,7 @@ For production, do the same once the first release is published, except that the
    - Title: the version; **Generate release notes** for the list of changes
 3. **Publish release.**
 
-**Actions → Release** then runs every check (Playwright included), builds from the tag, attaches the built site to the release as `wallwriting-vX.Y.Z.zip`, and uploads that zip's files to production. If a check fails, nothing is deployed: fix it on `main` and publish a new release.
+**Actions → Release** then runs every check (PPT validation and Playwright included), builds from the tag, attaches the built site to the release as `wallwriting-vX.Y.Z.zip`, and uploads that zip's files to production. If a check fails, nothing is deployed: fix it on `main` and publish a new release.
 
 A release marked **pre-release** deploys too: don't use pre-releases for anything that shouldn't reach production.
 
