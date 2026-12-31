@@ -26,6 +26,7 @@
 - On every push to `main` and every pull request: install, lint, type-check, unit tests, build.
 - On pull requests: Playwright tests, screenshots and PPT validation too.
 - Each main step is its own job, so it shows separately on the pull request. A last job, `check`, passes only if none of them failed; it's the one the branch rule on `main` requires.
+- A release runs the same jobs from its tag, PPT validation and Playwright included, before anything is deployed ([hosting.md](hosting.md)).
 - **Dependabot** for dependency updates.
 
 ## Not included

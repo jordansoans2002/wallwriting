@@ -17,37 +17,98 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The release being published, or the tag picked for a rollback.
+  TAG: ${{ github.event.release.tag_name || github.ref_name }}
+
+# The same jobs as ci.yml, run from the release tag. A rollback skips them all
+# and only deploys.
 jobs:
-  # Every check, Playwright included, then the build, from the release tag.
-  build:
+  lint:
+    name: Lint
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # attach the built site to the release
-    env:
-      TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
-
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup
       - run: pnpm lint
+
+  typecheck:
+    name: Type-check
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup
       - run: pnpm typecheck
+
+  test:
+    name: Unit tests
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup
       - run: pnpm test
 
+  # Sample exports, checked with Microsoft's Open XML validator (docs/tech/ppt-generation.md).
+  ppt:
+    name: PPT validation
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup
+      - name: Make sample PPT files
+        run: pnpm --filter @wallwriting/core test-ppts
+      - name: Check PPT files
+        run: dotnet run --project tools/pptx-validate -c Release -- test-output/ppt
+
+  build:
+    name: Build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup
       # The version shown in the app: the release tag.
       - run: echo "NUXT_PUBLIC_APP_VERSION=$TAG" >> "$GITHUB_ENV"
       - run: pnpm build
+      # The built site, for the Playwright tests and the release below.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: apps/web/.output/public/
+          retention-days: 7
 
-      - run: pnpm --filter @wallwriting/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @wallwriting/web test:e2e
+  e2e:
+    name: Playwright tests
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: apps/web/.output/public
+      - name: Install Playwright's Chromium
+        run: pnpm --filter @wallwriting/web exec playwright install --with-deps chromium
+      - name: Playwright tests
+        run: pnpm --filter @wallwriting/web test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -55,20 +116,34 @@ jobs:
           path: apps/web/playwright-report/
           retention-days: 7
 
-      # Attached to the release, so a rollback can deploy exactly these files.
+  # Only once every job above has passed. Attached to the release, so a rollback
+  # can deploy exactly these files.
+  attach:
+    name: Attach site to release
+    needs: [lint, typecheck, test, ppt, build, e2e]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach the built site to the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
       - name: Attach the built site to the release
-        working-directory: apps/web/.output/public
+        working-directory: site
         run: |
           zip -qr "$RUNNER_TEMP/wallwriting-$TAG.zip" .
           gh release upload "$TAG" "$RUNNER_TEMP/wallwriting-$TAG.zip" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
   deploy:
     name: Deploy production
-    needs: build
-    # Runs after a successful build, or on its own for a rollback.
-    if: ${{ !cancelled() && (needs.build.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    needs: attach
+    # Runs once the site is attached, or on its own for a rollback.
+    if: ${{ !cancelled() && (needs.attach.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -76,8 +151,6 @@ jobs:
     permissions:
       contents: read
       id-token: write # sign in to AWS (OIDC)
-    env:
-      TAG: ${{ github.event.release.tag_name || github.ref_name }}
     steps:
       - name: Check this is a release tag
         if: github.ref_type != 'tag'
