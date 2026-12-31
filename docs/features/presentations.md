@@ -87,7 +87,7 @@ The **Presentations** panel has two sections:
 
 - The **song list is on the left** of the editor, with the selected song's lyrics in the middle and its preview below.
 - **Add song:** adds an empty song with the cursor in its title bar.
-- **Reorder** songs by dragging; **remove** a song.
+- **Reorder** songs by dragging the handle, or with **Move up** and **Move down** in the song's ⋯ menu (for the keyboard); **remove** a song.
 - **Duplicate** a song (e.g. sung at the start and the end). The copy keeps its own versions, stanza selection and edits.
 - Per song: stanza selection, turning chorus repeat off, and temporary changes to any setting ([settings.md](settings.md)).
 - **Stanza selection** is a text box in the song's settings: a list or ranges of stanza numbers, e.g. `1-4, 7`. Empty means all. **The typed order is the order shown**, and a stanza can repeat (`1, 2, 5, 3, 9` or `1, 2, 1`); the preview and export follow it. The chorus follows the chorus repeat rule. Unselected stanzas are greyed out in the lyrics boxes.

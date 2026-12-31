@@ -259,6 +259,14 @@ export const useEditorStore = defineStore('editor', () => {
     selectedId.value = copy.id
   }
 
+  /** Moves a song to another place in the list (0 is the top). */
+  function moveSong(id: string, to: number) {
+    const at = items.value.findIndex((i) => i.id === id)
+    if (at < 0 || to < 0 || to >= items.value.length || to === at) return
+    const [moved] = items.value.splice(at, 1)
+    items.value.splice(to, 0, moved!)
+  }
+
   /** Removes a song at once; returns a function that puts it back (for the Undo notice). */
   function removeSong(id: string): () => void {
     const at = items.value.findIndex((i) => i.id === id)
@@ -460,6 +468,7 @@ export const useEditorStore = defineStore('editor', () => {
     select,
     addSong,
     duplicateSong,
+    moveSong,
     removeSong,
     showVersion,
     addVersion,

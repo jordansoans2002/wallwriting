@@ -118,7 +118,9 @@
     "remove": "Remove",
     "removed": "“{title}” removed",
     "none": "No songs yet. Add one to start.",
-    "dragToReorder": "Drag to reorder"
+    "dragToReorder": "Drag to reorder",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "editor": {
     "titleLabel": "Song",
