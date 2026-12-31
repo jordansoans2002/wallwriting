@@ -161,6 +161,32 @@ test.describe('versions', () => {
     await expect(page.getByRole('region', { name: 'Preview' }).locator('figure')).not.toHaveCount(0)
   })
 
+  test('each song keeps its own lyrics when songs are added and picked', async ({ context }) => {
+    const page = await context.newPage()
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/')
+    const title = page.getByRole('textbox', { name: 'Song', exact: true })
+    const first = page.locator('.version-box').first().getByRole('textbox')
+    const songs = page.locator('#panel-songs')
+
+    for (const name of ['One', 'Two', 'Three']) {
+      if (name !== 'One') await songs.getByRole('button', { name: 'Add song' }).click()
+      await expect(title).toHaveValue('')
+      await expect(page.getByRole('textbox', { name: '1st version lyrics' })).toBeVisible()
+      await title.fill(name)
+      await first.click()
+      await page.keyboard.insertText(`Lyrics of ${name}`)
+      await expect(page.getByRole('region', { name: 'Preview' })).toContainText(`Lyrics of ${name}`)
+    }
+    for (const name of ['One', 'Three', 'Two', 'One']) {
+      await songs.getByRole('button', { name: new RegExp(`${name} English`) }).click()
+      await expect(title).toHaveValue(name)
+      await expect(first).toHaveText(`Lyrics of ${name}`)
+    }
+    expect(errors).toEqual([])
+  })
+
   test('asks which language for Devanagari, and names the version', async ({ page }) => {
     await addVersion(page, /another script/)
     await page.getByRole('textbox', { name: 'New version lyrics' }).click()
