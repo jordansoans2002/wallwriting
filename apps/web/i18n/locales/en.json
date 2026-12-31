@@ -460,6 +460,8 @@
       "operator": "Operator view"
     },
     "songsHint": "Click a song to go to its slides",
+    "previousSlide": "Previous",
+    "beginning": "The start",
     "nextSlide": "Next",
     "end": "The end",
     "blackScreen": "Black screen",

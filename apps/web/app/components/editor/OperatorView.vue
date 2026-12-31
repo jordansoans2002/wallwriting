@@ -6,8 +6,8 @@ import { useLiveStore } from '~/stores/live'
 import { useServiceStore } from '~/stores/service'
 
 // Running the service (docs/features/live-display.md#operator-view): the slide
-// on screen and the next one, large, and every slide below. One click shows a
-// slide. `compact`: small screens.
+// on screen, large, between the previous and next ones, and every slide below.
+// One click shows a slide. `compact`: small screens, without the previous slide.
 const props = defineProps<{ compact?: boolean }>()
 
 const { t } = useI18n()
@@ -20,10 +20,13 @@ const main = useTemplateRef<HTMLElement>('main')
 const { width, height } = useElementSize(main)
 const aspect = computed(() => (live.laid ? live.laid.width / live.laid.height : 16 / 9))
 /** Large, but leaving at least half the height for all the slides. */
-const currentWidth = computed(() =>
-  Math.max(120, Math.floor(Math.min(width.value * 0.58, height.value * 0.45 * aspect.value))),
-)
+const currentWidth = computed(() => {
+  // The three slides are 1, 0.6 and 0.36 of this wide, with 72 px around and between them.
+  const across = props.compact ? width.value * 0.58 : (width.value - 72) / 1.96
+  return Math.max(120, Math.floor(Math.min(across, height.value * 0.45 * aspect.value)))
+})
 const nextWidth = computed(() => Math.floor(currentWidth.value * 0.6))
+const previousWidth = computed(() => Math.floor(currentWidth.value * 0.36))
 const thumbWidth = computed(() => (props.compact ? 104 : 144))
 
 const current = computed(() => {
@@ -36,9 +39,9 @@ const currentLayout = computed(() => {
   const { layout } = current.value
   return live.state.textCleared ? { ...layout, shapes: [], boxes: [] } : layout
 })
-const next = computed(() =>
-  live.place.next === null ? null : (live.slides[live.place.next] ?? null),
-)
+const slideAt = (at: number | null) => (at === null ? null : (live.slides[at] ?? null))
+const previous = computed(() => slideAt(live.place.previous))
+const next = computed(() => slideAt(live.place.next))
 
 /** A song's slides, with the service slides placed around it: they have no heading of their own. */
 interface Row {
@@ -126,6 +129,31 @@ onMounted(() => showOnScreen('instant'))
       class="flex shrink-0 items-end border-b border-default"
       :class="compact ? 'gap-2 p-2' : 'gap-5 p-4'"
     >
+      <!-- Keeps its space at the start, so the slide on screen doesn't move. -->
+      <figure
+        v-if="!compact"
+        class="flex shrink-0 flex-col gap-2 select-none"
+        :class="previous && 'cursor-pointer'"
+        :style="{ width: `${previousWidth}px` }"
+        data-testid="operator-previous"
+        @click="live.step(-1)"
+      >
+        <figcaption class="truncate text-sm font-semibold text-muted">
+          {{ t('live.previousSlide') }} · {{ previous ? labelOf(previous) : t('live.beginning') }}
+        </figcaption>
+        <SlideView
+          v-if="previous"
+          :layout="previous.layout"
+          :width="previousWidth"
+          class="rounded-sm ring-1 ring-accented"
+        />
+        <div
+          v-else
+          class="rounded-sm border border-dashed border-accented"
+          :style="{ aspectRatio: aspect }"
+        />
+      </figure>
+
       <figure class="flex shrink-0 flex-col gap-2" data-testid="operator-current">
         <figcaption
           class="truncate text-sm font-semibold text-error"
@@ -151,7 +179,12 @@ onMounted(() => showOnScreen('instant'))
       </figure>
 
       <div class="flex min-w-0 flex-col gap-2">
-        <figure class="flex flex-col gap-2" data-testid="operator-next">
+        <figure
+          class="flex flex-col gap-2 select-none"
+          :class="next && 'cursor-pointer'"
+          data-testid="operator-next"
+          @click="live.step(1)"
+        >
           <figcaption
             class="truncate text-sm font-semibold"
             :style="{ maxWidth: `${nextWidth}px` }"

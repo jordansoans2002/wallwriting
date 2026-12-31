@@ -20,11 +20,11 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 ## Operator view
 
 - **Presenting always starts here** *(decided 2027-01-01)*. Switching to the editor lasts until the presentation is stopped.
-- **Current** and **next** slide, large, plus all slides of the presentation.
+- The **current** slide, large, between the **previous** and **next** ones, plus all slides of the presentation. Small screens leave out the previous slide. *(Previous added 2027-01-01.)*
 - **Song list on the left**, the same Songs panel as in the editor *(changed 2026-12-12: was on the right)*:
   - **click** a song to scroll to its slides;
   - no adding songs here: a new song needs its lyrics, so it's added in the editor *(changed 2027-01-01; was a search box under the list. To look at again in Phase 3, when library songs come with their lyrics)*.
-- **One click shows a slide** *(changed 2027-01-01; was double-click)*.
+- **One click shows a slide** *(changed 2027-01-01; was double-click)*, the previous and next slides at the top included.
 - The **Presentations** panel is there too: opening another presentation while presenting asks first. The display keeps the current slide until a slide from the new presentation is shown.
 - Song title, section label and slide number ("3 / 8") for orientation.
 

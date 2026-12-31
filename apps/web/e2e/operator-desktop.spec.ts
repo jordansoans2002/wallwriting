@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 const view = (page: Page) => page.getByRole('region', { name: 'Operator view' })
 const all = (page: Page) => page.getByRole('region', { name: 'All slides' })
 const current = (page: Page) => page.getByTestId('operator-current')
+const previous = (page: Page) => page.getByTestId('operator-previous')
 const next = (page: Page) => page.getByTestId('operator-next')
 const bar = (page: Page) => page.getByRole('region', { name: 'Live display' })
 const slides = (page: Page) => page.getByRole('region', { name: 'Slides', exact: true })
@@ -49,9 +50,12 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Song' })).toBeVisible()
 })
 
-test('shows the slide on screen, the next one, and every song’s slides', async ({ page }) => {
+test('shows the slide on screen, those before and after it, and every song’s slides', async ({
+  page,
+}) => {
   const display = await present(page)
   await expect(all(page).getByRole('heading')).toHaveCount(4)
+  await expect(previous(page)).toContainText('Previous · The start')
 
   // Songs are added in the editor.
   await expect(songs(page).getByRole('button', { name: 'Add song' })).toBeHidden()
@@ -71,7 +75,14 @@ test('shows the slide on screen, the next one, and every song’s slides', async
 
   await grace.locator('figure').nth(2).click()
   await expect(slideOn(display)).toContainText('grace that taught my heart')
+  await expect(previous(page)).toContainText('How sweet the sound')
   await expect(grace.locator('figure').nth(2)).toContainText('On screen')
+
+  // So are the slides before and after it.
+  await previous(page).click()
+  await expect(slideOn(display)).toContainText('How sweet the sound')
+  await next(page).click()
+  await expect(slideOn(display)).toContainText('grace that taught my heart')
 
   await page.keyboard.press('b')
   await expect(current(page)).toContainText('Black screen')
@@ -101,6 +112,8 @@ test('brings up a service slide at any time, and Next carries on', async ({ page
   await slides(page).getByRole('button', { name: 'Reading', exact: true }).click()
   await expect(slideOn(display)).toContainText('Scripture reading')
   await expect(current(page)).toContainText('On screen · Reading')
+  // The slide it interrupted.
+  await expect(previous(page)).toContainText('How sweet the sound')
   await expect(next(page)).toContainText('Amazing Grace')
 
   // Filled in from its warning; the audience sees it after Update display.
