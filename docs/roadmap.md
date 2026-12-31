@@ -41,6 +41,7 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - Preview: strip, cursor following, click to scroll, warnings ([preview.md](features/preview.md))
 - Audience PPT export with export summary and speaker notes ([export.md](features/export.md))
 - Last 5 unsaved presentations kept on the device for recovery, under Recent on this device; presentation name in the top bar; clear songs ([presentations.md](features/presentations.md#kept-on-this-device))
+- **Service slides**, built before the live display: slides for readings, welcome, sermon and so on, kept in the preset, with details filled in from one list; optional positions among the songs; PPT export ([service-slides.md](features/service-slides.md)) *(added 2026-12-31)*
 
 **Result:** a better version of today's app.
 
@@ -50,7 +51,7 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - Controls, black screen, clear text, jump to section
 - Add a song while presenting; fade option
 - Reload safety: the installed website reopens without internet; a reload restores the current presentation
-- **Service slides**, built last in this phase: slides for readings, welcome, sermon and so on, kept in the preset, with details filled in from one list; optional positions among the songs; PPT export; shown live at any time ([service-slides.md](features/service-slides.md)) *(added 2026-12-31)*
+- Service slides in the live display: the Slides section in the operator view, showing a slide at any time, and Next following the order ([service-slides.md](features/service-slides.md#showing-them))
 
 **Result:** usable for a full Sunday service, from the app or from a PPT.
 

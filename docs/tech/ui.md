@@ -83,7 +83,7 @@ Decided 2026-12-12, from the wireframes ([canvas](https://claude.ai/artifact/HQy
 
 ## Service slides
 
-Agreed 2026-12-31, from the wireframes ([canvas](https://claude.ai/artifact/HQyhUfBQ5c8UEZSo2n5WVV), bottom rows). Built in Phase 2. What they do is in [service-slides.md](../features/service-slides.md).
+Agreed 2026-12-31, from the wireframes ([canvas](https://claude.ai/artifact/HQyhUfBQ5c8UEZSo2n5WVV), bottom rows). Built at the end of Phase 1; the operator view part comes with the live display (Phase 2). What they do is in [service-slides.md](../features/service-slides.md).
 
 - **Slides tab** on the left edge, under Songs. Its panel lists each slide's **name**, with its **details** below (each box's name as a small label, then its text with the prefix locked at the front) and its position, then **Add slide**, and **Clear details** at the bottom. Each slide has a ⋯ menu: duplicate, reset to preset, remove.
 - **Clicking a slide opens it in place of the lyrics**, with its name in a bar above, where a song has its title bar. The preview strip and the Song details tab are hidden meanwhile. If **Song settings** is open on the right, it switches to **Slide settings**; clicking a song switches both back.
