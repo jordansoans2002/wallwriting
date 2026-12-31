@@ -19,6 +19,8 @@ export interface PresentationSlide {
   itemId: string
   /** The section label, e.g. "Chorus"; null for none. */
   label: string | null
+  /** A later slide of the same section ("1 (cont.)"). */
+  continued: boolean
   /** Position among the song's lyrics slides, from 1; 0 on title and blank slides. */
   number: number
   layout: SlideLayout
@@ -116,6 +118,7 @@ export function layoutPresentation(
             kind: 'service',
             itemId: id,
             label: null,
+            continued: false,
             number: 0,
             layout,
             warnings: layout.warnings,
@@ -151,6 +154,7 @@ export function layoutPresentation(
         kind: s.kind,
         itemId: item.id,
         label: s.slide?.label ?? null,
+        continued: (s.slide?.index ?? 0) > 0,
         number: s.kind === 'lyrics' ? number : 0,
         layout: s.layout,
         warnings: slideWarnings(s),
@@ -165,6 +169,7 @@ export function layoutPresentation(
       kind: 'blank',
       itemId,
       label: null,
+      continued: false,
       number: 0,
       warnings: [],
       layout: {

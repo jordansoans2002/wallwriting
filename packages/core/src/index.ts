@@ -205,6 +205,21 @@ export {
   type PresentationSong,
 } from './slides/presentation'
 export {
+  LIVE_START,
+  firstSlideOf,
+  needsUpdate,
+  placeOf,
+  sectionSlide,
+  showSlide,
+  stepItem,
+  stepSlide,
+  updateShown,
+  visibleLayout,
+  type LivePlace,
+  type LiveState,
+  type ShownSlide,
+} from './live/live'
+export {
   FADE_MS,
   fontsUsed,
   imagesUsed,
