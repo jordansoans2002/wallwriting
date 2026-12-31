@@ -2,9 +2,14 @@ import {
   clearServiceDetails,
   duplicateServiceSlide,
   layoutServiceSlide,
+  movedServiceBox,
   resetServiceSlide,
+  resizedServiceBox,
   resolveSettings,
+  serviceBoxPlace,
   slideStyleFrom,
+  type BoxPlace,
+  type ResizeEdges,
   type ServiceSlide,
   type ServiceTextBox,
 } from '@wallwriting/core'
@@ -53,6 +58,25 @@ export const useServiceStore = defineStore('service', () => {
   function layoutOf(slide: ServiceSlide) {
     void fontsVersion.value
     return layoutServiceSlide(slide, style.value, browserMeasurer)
+  }
+
+  /** Where a box is on the slide, grown to fit its text. Redone when fonts load. */
+  function placeOf(slide: ServiceSlide, b: ServiceTextBox): BoxPlace {
+    void fontsVersion.value
+    return serviceBoxPlace(slide, b, frame.value, browserMeasurer)
+  }
+  /** Moves a box to a place from `placeOf`. `b` is the box as it was before dragging. */
+  function moveBoxTo(slide: ServiceSlide, b: ServiceTextBox, place: BoxPlace) {
+    changeBox(slide, b.id, movedServiceBox(b, place))
+  }
+  /** Resizes a box by its edges, no smaller than its text. `b` is the box as it was before dragging. */
+  function resizeBoxTo(
+    slide: ServiceSlide,
+    b: ServiceTextBox,
+    place: BoxPlace,
+    edges: ResizeEdges,
+  ) {
+    changeBox(slide, b.id, resizedServiceBox(slide, b, place, edges, frame.value, browserMeasurer))
   }
 
   /** Changes a slide's design for this presentation. */
@@ -227,6 +251,9 @@ export const useServiceStore = defineStore('service', () => {
     open,
     frame,
     layoutOf,
+    placeOf,
+    moveBoxTo,
+    resizeBoxTo,
     design,
     changeBox,
     resizeImage,

@@ -8,6 +8,9 @@ import {
   duplicateServiceSlide,
   imageScales,
   isBlankPresentation,
+  movedServiceBox,
+  resizedServiceBox,
+  serviceBoxPlace,
   layoutPresentation,
   layoutServiceSlide,
   placeImage,
@@ -122,7 +125,50 @@ describe('layoutServiceSlide', () => {
     })
   })
 
-  it('warns when wrapped text no longer fits, but not because it wraps', () => {
+  // 7 lines of 48 points: 336, in a box 270 high from 135 down.
+  const long = 'word '.repeat(35)
+  it('grows a box to fit its text, away from the side it’s aligned to', () => {
+    const of = (change: Partial<ServiceTextBox>) => {
+      const s = slide('s', { design: design('s', [box('b', { text: long, ...change })]) })
+      const { boxes, warnings } = layoutServiceSlide(s, frame, measurer)
+      return [boxes[0]!.y, boxes[0]!.height, warnings.length]
+    }
+    expect(of({ anchor: 'top' })).toEqual([135, 336, 0])
+    expect(of({ anchor: 'middle' })).toEqual([102, 336, 0])
+    expect(of({ anchor: 'bottom' })).toEqual([69, 336, 0])
+    // Kept on the slide.
+    expect(of({ anchor: 'top', y: 0.5 })).toEqual([204, 336, 0])
+    expect(of({ text: 'short' })).toEqual([135, 270, 0])
+  })
+
+  it('moves a grown box keeping its own height, and doesn’t shrink it below its text', () => {
+    const s = slide('s')
+    for (const anchor of ['top', 'middle', 'bottom'] as const) {
+      const b = box('b', { text: long, anchor })
+      const place = { ...serviceBoxPlace(s, b, frame, measurer), x: 0.2, y: 0.05 }
+      const moved = movedServiceBox(b, place)
+      expect(moved.height).toBe(0.5)
+      expect(serviceBoxPlace(s, moved, frame, measurer).y).toBeCloseTo(0.05)
+    }
+    const b = box('b', { text: long, anchor: 'top' })
+    const bottom = { x: 0.1, y: 0.25, width: 0.5, height: 0.2 }
+    const edges = { x: null, y: 'bottom' as const }
+    const resized = resizedServiceBox(s, b, bottom, edges, frame, measurer)
+    expect(resized.y).toBe(0.25)
+    expect(resized.height).toBeCloseTo(336 / 540)
+    // Dragging the top edge down stops there too, with the bottom in place.
+    const top = { ...bottom, y: 0.7, height: 0.2 }
+    const fromTop = resizedServiceBox(s, b, top, { x: null, y: 'top' }, frame, measurer)
+    expect(fromTop.y + fromTop.height).toBeCloseTo(0.9)
+    // A side only: its own height stays.
+    const side = { ...bottom, width: 0.8 }
+    expect(resizedServiceBox(s, b, side, { x: 'right', y: null }, frame, measurer)).toMatchObject({
+      width: 0.8,
+      height: 0.5,
+    })
+  })
+
+  it('warns when wrapped text is taller than the slide, but not because it wraps', () => {
     const of = (words: number) =>
       layoutServiceSlide(
         slide('s', { design: design('s', [box('b', { text: 'word '.repeat(words) })]) }),

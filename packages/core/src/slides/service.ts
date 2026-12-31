@@ -7,7 +7,8 @@ import {
   type ServiceSlide,
   type ServiceTextBox,
 } from '../model/service-slide'
-import { checkFit, type TextMeasurer } from './fit'
+import type { BoxPlace, ResizeEdges } from './arrange'
+import { textHeight, type TextMeasurer } from './fit'
 import type { SlideBox, SlideImage, SlideLayout, SlideStyle } from './layout'
 import { textDefaults } from './style'
 
@@ -85,9 +86,70 @@ export function layoutServiceBox(
   }
 }
 
+/** Where the free space goes when a box is taller or shorter than another: above it, below it, or both. */
+const ABOVE = { top: 0, middle: 0.5, bottom: 1 }
+
+/**
+ * A box as tall as its text, when that's taller than its own height. It grows
+ * away from the side its text is aligned to, and stays on the slide; past the
+ * slide's height, the text no longer fits. The box's own height isn't changed,
+ * so it's back to that size when the text is short again.
+ */
+function grown(box: SlideBox, slide: Size, measurer?: TextMeasurer): SlideBox {
+  const height = Math.min(slide.height, textHeight(box, measurer))
+  if (height <= box.height) return box
+  const y = box.y - (height - box.height) * ABOVE[box.anchor]
+  return { ...box, height, y: Math.min(slide.height - height, Math.max(0, y)) }
+}
+
+/** Where a box is on the slide with this week's text, in shares of the slide: grown to fit it. */
+export function serviceBoxPlace(
+  slide: Pick<ServiceSlide, 'details'>,
+  box: ServiceTextBox,
+  frame: Size,
+  measurer?: TextMeasurer,
+): BoxPlace {
+  const text = serviceBoxText(slide, box)
+  if (!text.trim()) return { x: box.x, y: box.y, width: box.width, height: box.height }
+  const laid = grown(layoutServiceBox(box, text, frame), frame, measurer)
+  return {
+    x: box.x,
+    y: laid.y / frame.height,
+    width: box.width,
+    height: laid.height / frame.height,
+  }
+}
+
+/** A box after moving it to `place`, where it may be grown: it keeps its own height. */
+export function movedServiceBox(box: ServiceTextBox, place: BoxPlace): ServiceTextBox {
+  const y = place.y + (place.height - box.height) * ABOVE[box.anchor]
+  return { ...box, x: place.x, y: Math.min(1 - box.height, Math.max(0, y)) }
+}
+
+/**
+ * A box after dragging its edges to `place`. It can't be made shorter than its
+ * text: the edge being dragged stops there. Dragging only a side keeps its own
+ * height, as its text may wrap differently.
+ */
+export function resizedServiceBox(
+  slide: Pick<ServiceSlide, 'details'>,
+  box: ServiceTextBox,
+  place: BoxPlace,
+  edges: ResizeEdges,
+  frame: Size,
+  measurer?: TextMeasurer,
+): ServiceTextBox {
+  if (!edges.y) return { ...box, x: place.x, width: place.width }
+  const resized = { ...box, ...place }
+  const { height } = serviceBoxPlace(slide, resized, frame, measurer)
+  const y = edges.y === 'top' ? place.y + place.height - height : place.y
+  return { ...resized, height, y: Math.min(1 - height, Math.max(0, y)) }
+}
+
 /**
  * Lays out a slide with this week's details. Boxes with nothing to say are left
- * out. Text wraps at its size; the only warning is when it no longer fits.
+ * out, and the others grow to fit their text, which wraps at its size. The only
+ * warning is when it's taller than the slide.
  */
 export function layoutServiceSlide(
   slide: ServiceSlide,
@@ -96,7 +158,7 @@ export function layoutServiceSlide(
 ): SlideLayout {
   const boxes = slide.design.boxes.flatMap((box) => {
     const text = serviceBoxText(slide, box)
-    return text.trim() ? [layoutServiceBox(box, text, frame)] : []
+    return text.trim() ? [grown(layoutServiceBox(box, text, frame), frame, measurer)] : []
   })
   const layout: SlideLayout = {
     width: frame.width,
@@ -107,9 +169,6 @@ export function layoutServiceSlide(
     boxes,
     warnings: [],
   }
-  const tooTall = measurer
-    ? checkFit(layout, measurer).warnings.includes('too-tall')
-    : boxes.some((b) => b.paragraphs.length * b.lineSpacing > b.height + 0.5)
-  if (tooTall) layout.warnings.push('too-tall')
+  if (boxes.some((b) => textHeight(b, measurer) > b.height + 0.5)) layout.warnings.push('too-tall')
   return layout
 }

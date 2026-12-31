@@ -171,7 +171,15 @@ export {
   type ResizeEdges,
   type SnapDistance,
 } from './slides/arrange'
-export { imageScales, layoutServiceBox, layoutServiceSlide, placeImage } from './slides/service'
+export {
+  imageScales,
+  layoutServiceBox,
+  layoutServiceSlide,
+  movedServiceBox,
+  placeImage,
+  resizedServiceBox,
+  serviceBoxPlace,
+} from './slides/service'
 export {
   layoutSong,
   slideWarnings,

@@ -75,12 +75,17 @@ function wrappedLines(text: string, box: SlideBox, measurer: TextMeasurer): numb
   return lines
 }
 
+/** How tall a box's text is with its wrapped lines, in points. Without a measurer, wrapping isn't counted. */
+export function textHeight(box: SlideBox, measurer?: TextMeasurer): number {
+  const lines = box.paragraphs.map((text) => (measurer ? wrappedLines(text, box, measurer) : 1))
+  return lines.reduce((sum, n) => sum + n, 0) * box.lineSpacing
+}
+
 /** Checks each line's width against its box, and the height with wrapped lines. */
 export function checkFit(layout: SlideLayout, measurer: TextMeasurer): FitResult {
   const warnings = new Set<FitWarning>()
   const lines: LineFit[] = []
   layout.boxes.forEach((box, b) => {
-    let height = 0
     box.paragraphs.forEach((text, p) => {
       const width = text === '' ? 0 : measurer.width(text, fontOf(box))
       if (width > box.width) {
@@ -90,9 +95,8 @@ export function checkFit(layout: SlideLayout, measurer: TextMeasurer): FitResult
         lines.push({ box: b, paragraph: p, warning: 'may-wrap' })
         warnings.add('may-wrap')
       }
-      height += wrappedLines(text, box, measurer) * box.lineSpacing
     })
-    if (height > box.height + 0.5) warnings.add('too-tall')
+    if (textHeight(box, measurer) > box.height + 0.5) warnings.add('too-tall')
   })
   return { warnings: [...warnings], lines }
 }

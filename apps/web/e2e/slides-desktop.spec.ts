@@ -208,6 +208,42 @@ test('a hidden slide stays on its card, and comes back where it was', async ({ p
   await expect(songs(page).nth(1)).toHaveText('Reading')
 })
 
+test('a box grows with its text, and shrinks back', async ({ page }) => {
+  await addReading(page)
+  await panel(page).getByRole('textbox', { name: 'Reading: Reader' }).fill('Priya')
+  const box = stage(page).getByRole('button', { name: 'Text box: Reader' })
+  const text = stage(page).getByText('Priya')
+  const before = (await box.boundingBox())!
+  await panel(page).getByRole('textbox', { name: 'Reading: Reader' }).fill('Priya\n\n\n\nHello')
+  const after = (await box.boundingBox())!
+  expect(after.height).toBeGreaterThan(before.height * 1.5)
+  // All of the text is inside it, however the box is drawn.
+  for (const line of [text, stage(page).getByText('Hello')]) {
+    const l = (await line.boundingBox())!
+    expect(l.y).toBeGreaterThanOrEqual(after.y - 1)
+    expect(l.y + l.height).toBeLessThanOrEqual(after.y + after.height + 1)
+  }
+  await expect(stage(page)).not.toContainText('May not fit')
+
+  // It can't be dragged smaller than its text.
+  await page.mouse.move(after.x + after.width / 2, after.y + after.height)
+  await page.mouse.down()
+  await page.mouse.move(after.x + after.width / 2, after.y + 20, { steps: 5 })
+  await page.mouse.up()
+  expect((await box.boundingBox())!.height).toBeCloseTo(after.height, 0)
+  expect((await box.boundingBox())!.y).toBeCloseTo(after.y, 0)
+
+  // Picked by name, as the taller box now covers part of it.
+  await settings(page).getByRole('button', { name: 'Text 1', exact: true }).click()
+  const title = stage(page).getByRole('button', { name: 'Text box: Text 1' })
+  const short = (await title.boundingBox())!
+  const typed = settings(page).getByRole('textbox', { name: 'Text', exact: true })
+  await typed.fill('One\nTwo\nThree')
+  expect((await title.boundingBox())!.height).toBeGreaterThan(short.height + 10)
+  await typed.fill('One')
+  expect((await title.boundingBox())!.height).toBeCloseTo(short.height, 0)
+})
+
 test('songs added at the end go before the slides there', async ({ page }) => {
   await addReading(page)
   await tab(page, 'Left', 'Songs')

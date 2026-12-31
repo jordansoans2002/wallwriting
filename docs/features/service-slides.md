@@ -21,7 +21,9 @@ Slides for the parts of a service that aren't songs, e.g. the scripture reading 
 - **Text:** font, size, colour, bold, italic, line spacing; the same fonts as lyrics, embedded in the PPT.
 - **Alignment:** left, centre or right, and top, middle or bottom.
 - A text can take **several lines**, e.g. for a notice.
-- Text that's too long **wraps at the size set**, with a warning when it no longer fits, as with lyrics. It never shrinks by itself.
+- Text that's too long **wraps at the size set**, and never shrinks by itself. **The box grows to fit it**, away from the side the text is aligned to: down for top, up for bottom, both ways for middle. There's a warning only when the text is taller than the slide. *(Growing added 2026-12-31.)*
+  - The box goes back to its own size when the text is short again, so one week's long text doesn't change the design or the preset. It can't be dragged smaller than its text.
+  - Other boxes don't move out of the way.
 
 ## Filling in the details
 
@@ -93,7 +95,7 @@ Slides for the parts of a service that aren't songs, e.g. the scripture reading 
 
 ## Changing the aspect ratio
 
-- Text boxes keep their relative places and the image is cropped again. Text that no longer fits gets the usual warning.
+- Text boxes keep their relative places and the image is cropped again. Boxes grow if their text wraps more.
 
 ## Later
 

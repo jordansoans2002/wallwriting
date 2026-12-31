@@ -2,7 +2,6 @@
 import {
   moveBox,
   resizeBox,
-  type BoxPlace,
   type Guides,
   type ResizeEdges,
   type ServiceSlide,
@@ -33,6 +32,11 @@ const width = computed(() =>
   ),
 )
 const height = computed(() => width.value / aspect.value)
+
+/** The boxes where they're drawn: as tall as their text, when that's taller. */
+const boxes = computed(() =>
+  props.slide.design.boxes.map((b) => ({ b, place: service.placeOf(props.slide, b) })),
+)
 
 const isHidden = (b: ServiceTextBox) => b.weekly && !props.slide.details[b.id]?.trim()
 /** Room for the image to move, as shares of the slide: below 0 when it's larger than the slide. */
@@ -70,20 +74,12 @@ function follow(event: PointerEvent, move: (dx: number, dy: number, free: boolea
   target.addEventListener('pointercancel', done)
 }
 
-function change(b: ServiceTextBox, place: BoxPlace) {
-  service.changeBox(props.slide, b.id, {
-    x: place.x,
-    y: place.y,
-    width: place.width,
-    height: place.height,
-  })
-}
-
 /** Drags the box, or the edges given. Alt moves freely, without guides. */
 function drag(event: PointerEvent, b: ServiceTextBox, edges?: ResizeEdges) {
   if (event.button !== 0 || service.boxId !== b.id) return
-  const start = { x: b.x, y: b.y, width: b.width, height: b.height }
-  const others = props.slide.design.boxes.filter((o) => o.id !== b.id)
+  const before = { ...b }
+  const start = service.placeOf(props.slide, b)
+  const others = boxes.value.filter((o) => o.b.id !== b.id).map((o) => o.place)
   follow(event, (px, py, free) => {
     const distance = free ? { x: 0, y: 0 } : { x: SNAP_PX / width.value, y: SNAP_PX / height.value }
     const dx = px / width.value
@@ -92,7 +88,8 @@ function drag(event: PointerEvent, b: ServiceTextBox, edges?: ResizeEdges) {
       ? resizeBox(start, edges, dx, dy, others, distance)
       : moveBox(start, dx, dy, others, distance)
     guides.value = moved.guides
-    change(b, moved.place)
+    if (edges) service.resizeBoxTo(props.slide, before, moved.place, edges)
+    else service.moveBoxTo(props.slide, before, moved.place)
   })
 }
 
@@ -103,7 +100,9 @@ function nudge(event: KeyboardEvent, b: ServiceTextBox) {
   ]
   if (!by || service.boxId !== b.id) return
   event.preventDefault()
-  change(b, moveBox(b, by[0]! * step, by[1]! * step, [], { x: 0, y: 0 }).place)
+  const from = service.placeOf(props.slide, b)
+  const { place } = moveBox(from, by[0]! * step, by[1]! * step, [], { x: 0, y: 0 })
+  service.moveBoxTo(props.slide, b, place)
 }
 
 /** Pressing beside the boxes: lets go of the selected one, or drags the image. */
@@ -168,7 +167,7 @@ const percent = (n: number) => `${n * 100}%`
       >
         <SlideView :layout="layout" :width="width" class="pointer-events-none" />
         <div
-          v-for="b in slide.design.boxes"
+          v-for="{ b, place } in boxes"
           :key="b.id"
           role="button"
           tabindex="0"
@@ -182,10 +181,10 @@ const percent = (n: number) => `${n * 100}%`
                 ]
           "
           :style="{
-            left: percent(b.x),
-            top: percent(b.y),
-            width: percent(b.width),
-            height: percent(b.height),
+            left: percent(place.x),
+            top: percent(place.y),
+            width: percent(place.width),
+            height: percent(place.height),
           }"
           :aria-label="t('slides.boxNamed', { name: b.name })"
           :aria-pressed="b.id === service.boxId"
