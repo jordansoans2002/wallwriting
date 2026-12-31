@@ -16,4 +16,8 @@ What the website keeps on the device: recovery copies of presentations, My prese
    - Older ones drop off automatically, never one that's open. This is recovery, not saving ([settings.md](../features/settings.md#saving-is-always-explicit)).
 4. **Persistent storage is requested** from the browser, so it doesn't clear the data when space runs low. My presets can be exported to a file for a real backup.
 5. **Format versions** on recovery copies, as for presets and songs ([settings-model.md](settings-model.md)), so an update can restore a presentation saved by the previous version.
-6. **The apps** use the same storage service, backed by the app's own files.
+6. **Slide images** ([service-slides.md](../features/service-slides.md#images)) have their own IndexedDB database, so writing a recovery copy never rewrites them. *(Added 2026-12-31.)*
+   - Each is stored once, under an id made from its contents; presets and presentations hold only the id.
+   - When added, an image is shrunk to cover 1920×1080 and redrawn as JPEG, or PNG if it has see-through parts.
+   - Images nothing uses are deleted when the site opens, once they're at least 24 hours old, so Undo and other tabs don't lose one just added.
+7. **The apps** use the same storage service, backed by the app's own files.

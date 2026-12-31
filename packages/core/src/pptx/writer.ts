@@ -56,8 +56,23 @@ export interface PptxShape {
   colour: Colour
 }
 
+/** An image file, stored once however many slides use it. */
+export interface PptxImage {
+  data: Uint8Array
+  type: 'image/jpeg' | 'image/png'
+}
+
 export interface PptxSlide {
   background: Colour
+  /** Behind everything else, cropped by shares of the image; its id is a key of the document's images. */
+  image?: {
+    id: string
+    x: number
+    y: number
+    width: number
+    height: number
+    crop: { left: number; top: number; right: number; bottom: number }
+  }
   /** Drawn first, behind the text boxes. */
   shapes?: PptxShape[]
   boxes: PptxTextBox[]
@@ -103,6 +118,7 @@ export interface PptxDocument {
   title?: string
   fonts?: PptxFont[]
   fontEmbedding?: FontEmbedding
+  images?: Record<string, PptxImage>
   /** Written as the file's created and modified time. Fixed in tests so output is repeatable. */
   created?: Date
 }
@@ -184,6 +200,29 @@ function shapeXml(shape: PptxShape, id: number): string {
   )
 }
 
+/**
+ * A picture behind the text, cropped by shares of its width and height. Not a
+ * background fill: some apps ignore the crop there and squash
+ * the image. Locked, so it isn't moved by accident when editing the text.
+ */
+function imageXml(image: NonNullable<PptxSlide['image']>, id: number): string {
+  // Thousandths of a percent.
+  const side = (name: string, share: number) => {
+    const value = Math.round(share * 100_000)
+    return value > 0 ? ` ${name}="${value}"` : ''
+  }
+  const { left, top, right, bottom } = image.crop
+  const crop = side('l', left) + side('t', top) + side('r', right) + side('b', bottom)
+  return (
+    `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Background image"/>` +
+    '<p:cNvPicPr><a:picLocks noGrp="1" noSelect="1" noMove="1" noResize="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
+    `<p:blipFill><a:blip r:embed="${IMAGE_REL}"/><a:srcRect${crop}/>` +
+    '<a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
+    `<p:spPr><a:xfrm><a:off x="${emu(image.x)}" y="${emu(image.y)}"/><a:ext cx="${emu(image.width)}" cy="${emu(image.height)}"/></a:xfrm>` +
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+  )
+}
+
 /** A fade in, with its exact length for PowerPoint 2010 and later. */
 function fadeXml(ms: number): string {
   const p14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main'
@@ -219,18 +258,24 @@ function sectionsXml(sections: PptxSection[]): string {
   )
 }
 
+/** The relationship from a slide to its background image. */
+const IMAGE_REL = 'rId3'
+
 /** The first slide's id in presentation.xml; the lowest allowed. */
 const SLIDE_ID = 256
 
 function slideXml(slide: PptxSlide, doc: PptxDocument): string {
   const shapes = slide.shapes ?? []
+  // Ids from 2, back to front: the image, shapes, then text.
+  const first = slide.image ? 3 : 2
   return (
     XML_HEADER +
     `<p:sld ${PML_NAMESPACES}><p:cSld>` +
     (slide.background === doc.background ? '' : backgroundXml(slide.background)) +
     spTree(
-      shapes.map((shape, i) => shapeXml(shape, i + 2)).join('') +
-        slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + 2)).join(''),
+      (slide.image ? imageXml(slide.image, 2) : '') +
+        shapes.map((shape, i) => shapeXml(shape, i + first)).join('') +
+        slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + first)).join(''),
     ) +
     '</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' +
     (doc.fadeMs ? fadeXml(doc.fadeMs) : '') +
@@ -353,6 +398,17 @@ export function writePptx(doc: PptxDocument): Uint8Array {
           .join('') +
         '</p:embeddedFontLst>'
 
+  // Background images: one file each, in the order they're first used.
+  const media = new Map<string, { file: string; image: PptxImage }>()
+  for (const { image: used } of doc.slides) {
+    if (!used || media.has(used.id)) continue
+    const image = doc.images?.[used.id]
+    if (!image) throw new Error(`Image "${used.id}" wasn't given`)
+    const extension = image.type === 'image/png' ? 'png' : 'jpeg'
+    media.set(used.id, { file: `image${media.size + 1}.${extension}`, image })
+  }
+  const imageTypes = new Set([...media.values()].map(({ image }) => image.type))
+
   // Content types and package relationships.
   put(
     '[Content_Types].xml',
@@ -363,6 +419,11 @@ export function writePptx(doc: PptxDocument): Uint8Array {
       (faces.length > 0
         ? '<Default Extension="fntdata" ContentType="application/x-fontdata"/>'
         : '') +
+      [...imageTypes]
+        .map(
+          (type) => `<Default Extension="${type.slice('image/'.length)}" ContentType="${type}"/>`,
+        )
+        .join('') +
       `<Override PartName="/ppt/presentation.xml" ContentType="${PML}.presentation.main+xml"/>` +
       `<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="${PML}.slideMaster+xml"/>` +
       `<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="${PML}.slideLayout+xml"/>` +
@@ -481,6 +542,15 @@ export function writePptx(doc: PptxDocument): Uint8Array {
               },
             ]
           : []),
+        ...(slide.image
+          ? [
+              {
+                id: IMAGE_REL,
+                type: `${REL}/image`,
+                target: `../media/${media.get(slide.image.id)!.file}`,
+              },
+            ]
+          : []),
       ]),
     )
   })
@@ -505,6 +575,10 @@ export function writePptx(doc: PptxDocument): Uint8Array {
     })
   }
 
+  // Already compressed, like the fonts.
+  for (const { file, image } of media.values()) {
+    files[`ppt/media/${file}`] = [image.data, { level: 0 }]
+  }
   Object.assign(files, fontFiles)
 
   // Fixed timestamps in the zip too, so the same input gives the same bytes.

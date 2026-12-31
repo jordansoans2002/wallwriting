@@ -81,6 +81,20 @@ Decided 2026-12-12, from the wireframes ([canvas](https://claude.ai/artifact/HQy
 - **Behaviour is the same on every screen size** (menus, delete with undo, saving, minimise); only the layout changes. Double-click becomes double-tap, and hover hints show on tap.
 - **Resizable panels:** the song list width and the split between lyrics and preview.
 
+## Service slides
+
+Agreed 2026-12-31, from the wireframes ([canvas](https://claude.ai/artifact/HQyhUfBQ5c8UEZSo2n5WVV), bottom rows). Built at the end of Phase 1; the operator view part comes with the live display (Phase 2). What they do is in [service-slides.md](../features/service-slides.md).
+
+- **Slides tab** on the left edge, under Songs. Its panel has a card for each slide: its **name**, a field for each of its **details** (the box's name as a small label, then its text with the prefix locked at the front), and an **eye button** to hide it from this service. Hidden slides stay in the panel, slightly greyed out. **Add slide** and **Clear details** are at the bottom. Each card has a ⋯ menu: duplicate, reset to preset, remove.
+- **Songs tab:** slides show among the songs as thin rows with a dashed border and only their name, and are dragged there like songs. Their ⋯ menu has move up, move down and hide. Hidden slides aren't listed.
+- **Clicking a slide opens it in place of the lyrics**, with its name in a bar above, where a song has its title bar. The preview strip and the Song details tab are hidden meanwhile. If **Song settings** is open on the right, it switches to **Slide settings**; clicking a song switches both back.
+- **Slide settings**, laid out like Song settings: the slide's background, then each text box's name, text, whether it changes each week, prefix, font, size, colour, style and alignment. Text can be typed here or on the slide's card; they're the same details.
+- **Image size**, under the slide when it has a background image: a slider, **Whole image** and **Fill slide**. With no text box selected, dragging moves the image.
+- **Export popup:** one column, as before, with **Export slides with PPT** above the list (remembered on the device). Slides show in their place among the songs, with warnings in their own row and **Go to slide**; hidden slides are listed last, as left out. *(Built this way 2026-12-31; the wireframe had two columns.)*
+- **Phone:** the slide fills the width, with its details below it. Slide settings open from ⚙, in a **Slide** tab beside Presentation.
+- **Operator view:** a **Slides section at the bottom left**, under the Songs or Presentations panel, always shows every slide as a thumbnail. Its top edge can be dragged to resize it. A single click selects a slide, to change its details in Slide settings; double-click shows it, and red marks the one on screen. It replaces the Slides tab there. Hidden when the preset has no slides.
+- **Clear songs and details** is in the presentation's ⋯ menu, next to Clear songs.
+
 ## Open questions
 
 Small points left open during wireframing, to settle while building:

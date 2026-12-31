@@ -1,9 +1,16 @@
 import {
+  arrangeServiceSlides,
   breakRulesOf,
   canSet,
+  clearForNextService,
   detectSections as detect,
   isVersionNameTaken,
   nameForType,
+  placeToShow,
+  presentationOrder,
+  serviceSlidesDiffer,
+  serviceSlidesFrom,
+  serviceSlidesToPreset,
   suggestVersionName,
   uniqueVersionName,
   versionNameFor,
@@ -11,6 +18,7 @@ import {
   type PartialSettings,
   type Presentation,
   type PresentationSettings,
+  type ServiceSlide,
   type SettingKey,
   type Settings,
   type SettingsContext,
@@ -86,46 +94,148 @@ export const useEditorStore = defineStore('editor', () => {
   /** The chosen preset; null for the app defaults. */
   const preset = computed(() => presets.byId(presentationSettings.value.presetId) ?? null)
   const presetSettings = computed<PartialSettings>(() => preset.value?.settings ?? {})
-  const hasChanges = computed(() => Object.keys(presentationSettings.value.changes).length > 0)
+  /** Whether Update "…" would change the preset: settings, or service slides. */
+  const hasChanges = computed(
+    () =>
+      Object.keys(presentationSettings.value.changes).length > 0 ||
+      serviceSlidesDiffer(serviceSlides.value, preset.value?.serviceSlides ?? []),
+  )
+
+  // Service slides (docs/features/service-slides.md): this presentation's own
+  // copy of the preset's. Changing one is in stores/service.ts.
+  const serviceSlides = computed(() => presentation.value.serviceSlides ?? [])
+  /** The service slide open in place of the lyrics; null while a song is. */
+  const openSlideId = ref<string | null>(null)
+
+  /** Replaces the slides. The function gets a plain copy, not Vue's proxies. */
+  function changeServiceSlides(change: (slides: ServiceSlide[]) => ServiceSlide[]) {
+    presentation.value.serviceSlides = change(copyOfSlides())
+  }
+  function copyOfSlides(): ServiceSlide[] {
+    return JSON.parse(JSON.stringify(serviceSlides.value)) as ServiceSlide[]
+  }
+  /** Puts slides back where they were, for Undo; anything typed since stays. */
+  function positionsNow(): () => void {
+    const before = new Map(copyOfSlides().map((s) => [s.id, s]))
+    return () =>
+      changeServiceSlides((all) =>
+        all.map((s) => {
+          const was = before.get(s.id)
+          return was ? { ...s, position: was.position, hidden: !!was.hidden } : s
+        }),
+      )
+  }
+
+  /** The songs and slides in the order they're shown, without the hidden slides. */
+  const order = computed(() => presentationOrder(presentation.value).ordered)
+  const orderIds = () => order.value.map((e) => (e.kind === 'song' ? e.item.id : e.slide.id))
 
   /**
-   * Chooses a preset (null for the app defaults). This presentation's changes
-   * are dropped; returns a function that puts back what was there (for Undo).
+   * Puts songs and slides in the order given, by id: each stays exactly where
+   * the list shows it. Slides not in the list are hidden.
+   */
+  function arrange(ids: string[], songs: readonly SongItem[] = items.value) {
+    presentation.value.items = ids.flatMap((id) => songs.find((i) => i.id === id) ?? [])
+    changeServiceSlides((all) => arrangeServiceSlides(all, ids))
+  }
+  /** Adds a song or slide (already in the presentation, or in `songs`) after another; at the end if that isn't in the order. */
+  function insertAfter(id: string, previous: string | null, songs?: readonly SongItem[]) {
+    const ids = orderIds().filter((other) => other !== id)
+    const at = previous === null ? -1 : ids.indexOf(previous)
+    ids.splice(at < 0 ? ids.length : at + 1, 0, id)
+    arrange(ids, songs)
+  }
+  /** Moves a song or slide one place up (-1) or down (1). */
+  function moveEntry(id: string, by: -1 | 1) {
+    const ids = orderIds()
+    const at = ids.indexOf(id)
+    if (at < 0 || at + by < 0 || at + by >= ids.length) return
+    ids.splice(at, 1)
+    ids.splice(at + by, 0, id)
+    arrange(ids)
+  }
+  /** Shows a hidden slide again, where it was. */
+  function showSlide(id: string) {
+    const slide = serviceSlides.value.find((s) => s.id === id)
+    if (!slide) return
+    const ids = orderIds().filter((other) => other !== id)
+    ids.splice(placeToShow(slide, ids, new Set(items.value.map((i) => i.id))), 0, id)
+    arrange(ids)
+  }
+  /** Hides a slide; returns a function that puts it back. */
+  function hideSlide(id: string): () => void {
+    const undo = positionsNow()
+    arrange(orderIds().filter((other) => other !== id))
+    return undo
+  }
+
+  /**
+   * Chooses a preset (null for the app defaults), with its service slides. This
+   * presentation's changes, details and positions are dropped; returns a function that puts back what was there (for Undo).
    */
   function choosePreset(id: string | null): () => void {
     const before = structuredClone(toRaw(presentationSettings.value))
+    const slidesBefore = copyOfSlides()
     presentation.value.settings = { presetId: id, changes: {} }
+    presentation.value.serviceSlides = slidesOfPreset(id, items.value)
+    openSlideId.value = null
     return () => {
       presentation.value.settings = before
+      presentation.value.serviceSlides = slidesBefore
+      openSlideId.value = null
     }
+  }
+
+  /** A preset's service slides, ready to fill in. */
+  function slidesOfPreset(id: string | null, songs: readonly SongItem[]): ServiceSlide[] {
+    const designs = presets.byId(id)?.serviceSlides ?? []
+    return serviceSlidesFrom(
+      JSON.parse(JSON.stringify(designs)) as typeof designs,
+      newId,
+      songs.at(-1)?.id ?? null,
+    )
   }
 
   /** Saves the preset and this presentation's changes as a new preset, and chooses it. */
   async function saveAsNewPreset(name: string) {
-    const created = await presets.create(name, {
-      ...presetSettings.value,
-      ...presentationSettings.value.changes,
-    })
+    // Designs are copied under new ids, as this preset is separate from the old one.
+    const saved = serviceSlidesToPreset(
+      copyOfSlides().map((s) => ({ ...s, presetSlideId: null })),
+      [],
+      newId,
+    )
+    const created = await presets.create(
+      name,
+      { ...presetSettings.value, ...presentationSettings.value.changes },
+      { serviceSlides: saved.designs },
+    )
     presentation.value.settings = { presetId: created.id, changes: {} }
+    presentation.value.serviceSlides = saved.slides
   }
 
   /** Moves this presentation's changes into the chosen preset. */
   async function updatePreset() {
     const chosen = preset.value
     if (!chosen) return
+    const saved = serviceSlidesToPreset(copyOfSlides(), chosen.serviceSlides ?? [], newId)
     await presets.update(chosen.id, {
       settings: { ...chosen.settings, ...presentationSettings.value.changes },
+      serviceSlides: saved.designs,
     })
     presentationSettings.value.changes = {}
+    presentation.value.serviceSlides = saved.slides
   }
 
   /**
    * Deletes a preset. If it's the chosen one, its settings become this
-   * presentation's changes, so the slides stay as they were.
+   * presentation's changes, and its service slides this presentation's own, so
+   * the slides stay as they were.
    */
   async function deletePreset(id: string): Promise<() => Promise<void>> {
     const before = structuredClone(toRaw(presentationSettings.value))
+    const slidesBefore = copyOfSlides()
     if (before.presetId === id) {
+      changeServiceSlides((all) => all.map((s) => ({ ...s, presetSlideId: null })))
       presentation.value.settings = {
         presetId: null,
         changes: { ...presetSettings.value, ...before.changes },
@@ -135,6 +245,7 @@ export const useEditorStore = defineStore('editor', () => {
     return async () => {
       await undo()
       presentation.value.settings = before
+      if (before.presetId === id) presentation.value.serviceSlides = slidesBefore
     }
   }
 
@@ -150,6 +261,13 @@ export const useEditorStore = defineStore('editor', () => {
     }
   }
 
+  /** A blank presentation with the last used settings, and the preset's service slides. */
+  async function blankWithLastUsed(): Promise<Presentation> {
+    const p = blankPresentation(await lastUsedSettings())
+    p.serviceSlides = slidesOfPreset(p.settings?.presetId ?? null, p.items)
+    return p
+  }
+
   /** Opens another presentation in the editor, with its selected song. */
   function replacePresentation(
     p: Presentation,
@@ -159,21 +277,42 @@ export const useEditorStore = defineStore('editor', () => {
     p.settings ??= { presetId: null, changes: {} }
     // A preset deleted since: back to the app defaults, keeping its own changes.
     if (!presets.byId(p.settings.presetId)) p.settings.presetId = null
+    if (!p.settings.presetId) p.serviceSlides?.forEach((s) => (s.presetSlideId = null))
     presentation.value = p
+    openSlideId.value = null
     selectedId.value = p.items.some((i) => i.id === selected) ? selected : (p.items[0]?.id ?? null)
     autoNamed.value = new Set(autoNamedIds)
   }
 
-  /** Removes every song and keeps the name and settings; returns a function that puts them back. */
+  /**
+   * Removes every song and keeps the name, settings and service slides' details;
+   * returns a function that puts them back.
+   */
   function clearSongs(): () => void {
     const before = presentation.value.items
     const wasSelected = selectedId.value
     const item = emptyItem()
-    presentation.value.items = [item]
+    const undoPositions = positionsNow()
+    // The slides stay, in the same order, after the empty song.
+    const slideIds = order.value.flatMap((e) => (e.kind === 'service' ? [e.slide.id] : []))
+    arrange([item.id, ...slideIds], [item])
     selectedId.value = item.id
     return () => {
       presentation.value.items = before
       selectedId.value = wasSelected
+      undoPositions()
+    }
+  }
+
+  /** Ready for the next service: also clears the slides' details, positions and duplicates. */
+  function clearSongsAndDetails(): () => void {
+    const slidesBefore = copyOfSlides()
+    const undoSongs = clearSongs()
+    changeServiceSlides((all) => clearForNextService(all, items.value.at(-1)?.id ?? null))
+    openSlideId.value = null
+    return () => {
+      undoSongs()
+      presentation.value.serviceSlides = slidesBefore
     }
   }
 
@@ -238,45 +377,47 @@ export const useEditorStore = defineStore('editor', () => {
     return previewSong(selected.value, context.value, browserMeasurer)
   })
 
+  /** Opens a song, in place of a service slide if one was open. */
   function select(id: string) {
     selectedId.value = id
+    openSlideId.value = null
   }
 
-  /** Adds an empty song after the selected one and selects it. */
+  /**
+   * Adds an empty song after the song or slide that's open, and selects it.
+   * Slides at the end stay there: with one of them open, it goes before them.
+   */
   function addSong(): SongItem {
     const item = emptyItem()
-    const at = items.value.findIndex((i) => i.id === selectedId.value)
-    items.value.splice(at < 0 ? items.value.length : at + 1, 0, item)
-    selectedId.value = item.id
+    const last = items.value.at(-1)?.id ?? null
+    const slide = serviceSlides.value.find((s) => s.id === openSlideId.value)
+    const open = slide ? (slide.position?.after === last ? last : slide.id) : selectedId.value
+    insertAfter(item.id, open, [...items.value, item])
+    select(item.id)
     return item
   }
 
   function duplicateSong(id: string) {
-    const at = items.value.findIndex((i) => i.id === id)
-    if (at < 0) return
-    const copy = copyItem(items.value[at]!)
-    items.value.splice(at + 1, 0, copy)
-    selectedId.value = copy.id
-  }
-
-  /** Moves a song to another place in the list (0 is the top). */
-  function moveSong(id: string, to: number) {
-    const at = items.value.findIndex((i) => i.id === id)
-    if (at < 0 || to < 0 || to >= items.value.length || to === at) return
-    const [moved] = items.value.splice(at, 1)
-    items.value.splice(to, 0, moved!)
+    const original = findItem(id)
+    if (!original) return
+    const copy = copyItem(original)
+    insertAfter(copy.id, id, [...items.value, copy])
+    select(copy.id)
   }
 
   /** Removes a song at once; returns a function that puts it back (for the Undo notice). */
   function removeSong(id: string): () => void {
     const at = items.value.findIndex((i) => i.id === id)
     if (at < 0) return () => {}
-    const [removed] = items.value.splice(at, 1)
+    const undoPositions = positionsNow()
+    const removed = items.value[at]!
+    arrange(orderIds().filter((other) => other !== id))
     const wasSelected = selectedId.value === id
     if (wasSelected) selectedId.value = (items.value[at] ?? items.value[at - 1])?.id ?? null
     return () => {
-      items.value.splice(Math.min(at, items.value.length), 0, removed!)
+      items.value.splice(Math.min(at, items.value.length), 0, removed)
       if (wasSelected) selectedId.value = id
+      undoPositions()
     }
   }
 
@@ -455,6 +596,17 @@ export const useEditorStore = defineStore('editor', () => {
     lastUsedSettings,
     replacePresentation,
     clearSongs,
+    clearSongsAndDetails,
+    serviceSlides,
+    openSlideId,
+    changeServiceSlides,
+    slidesOfPreset,
+    order,
+    arrange,
+    insertAfter,
+    showSlide,
+    hideSlide,
+    blankWithLastUsed,
     renameRequests,
     requestRename,
     autoNamed,
@@ -468,7 +620,7 @@ export const useEditorStore = defineStore('editor', () => {
     select,
     addSong,
     duplicateSong,
-    moveSong,
+    moveEntry,
     removeSong,
     showVersion,
     addVersion,

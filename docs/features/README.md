@@ -28,6 +28,7 @@ The app comes as a **website** first. A **Windows desktop app**, a **Mac app** a
 | [slides.md](slides.md) | Splitting lyrics into slides, slide layout, styling |
 | [settings.md](settings.md) | Settings levels, presets, stage presets, where each setting lives |
 | [presentations.md](presentations.md) | Building a presentation: items, song list, title bar, choosing versions |
+| [service-slides.md](service-slides.md) | Slides for other parts of a service, e.g. scripture readings, with details filled in from one list |
 | [preview.md](preview.md) | The slide preview while editing |
 | [live-display.md](live-display.md) | Presenting from the app: screens, operator view, controls |
 | [export.md](export.md) | Audience and stage PPT export |

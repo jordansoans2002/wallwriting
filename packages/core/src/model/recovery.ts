@@ -4,6 +4,7 @@
 
 import { FORMAT_VERSION } from '../version'
 import type { Presentation } from './presentation'
+import { hasServiceWork } from './service-slide'
 
 /** How many presentations are kept on the device, the open one included. */
 export const RECENT_KEPT = 5
@@ -23,9 +24,12 @@ export interface RecoveryCopy {
   formatVersion: number
 }
 
-/** True when nothing has been typed: no name, and no song with a title or lyrics. */
+/**
+ * True when nothing has been typed: no name, no song with a title or lyrics, and
+ * service slides just as the preset brought them.
+ */
 export function isBlankPresentation(p: Presentation): boolean {
-  if (p.name.trim()) return false
+  if (p.name.trim() || p.serviceSlides?.some(hasServiceWork)) return false
   return p.items.every(
     (item) =>
       !item.title.trim() &&

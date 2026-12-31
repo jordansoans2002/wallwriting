@@ -15,6 +15,31 @@ export type {
   SongItem,
 } from './model/presentation'
 export {
+  arrangeServiceSlides,
+  clearForNextService,
+  clearServiceDetails,
+  duplicateServiceSlide,
+  hasServiceWork,
+  isSlideHidden,
+  placeToShow,
+  presentationOrder,
+  readServiceSlideDesign,
+  remapServicePositions,
+  resetServiceSlide,
+  serviceBoxText,
+  serviceSlidesDiffer,
+  serviceSlidesFrom,
+  serviceSlidesToPreset,
+  slidesAfter,
+  unfilledBoxes,
+  type OrderedItem,
+  type ServiceImage,
+  type ServicePosition,
+  type ServiceSlide,
+  type ServiceSlideDesign,
+  type ServiceTextBox,
+} from './model/service-slide'
+export {
   CONTINUE_WITHIN_MS,
   RECENT_KEPT,
   continueCandidate,
@@ -37,7 +62,13 @@ export {
   type SettingKey,
   type Settings,
 } from './settings/definition'
-export { presetFromFile, presetToFile, type Preset, type PresetFileResult } from './settings/preset'
+export {
+  presetFromFile,
+  presetToFile,
+  type Preset,
+  type PresetFileImage,
+  type PresetFileResult,
+} from './settings/preset'
 export {
   levelBelow,
   resolveSettings,
@@ -101,6 +132,7 @@ export {
   type LayoutWarning,
   type PositionStyle,
   type SlideBox,
+  type SlideImage,
   type SlideLayout,
   type SlideShape,
   type SlideStyle,
@@ -118,6 +150,7 @@ export {
   fontForText,
   footerHeight,
   slideStyleFrom,
+  textDefaults,
   titleStyleFrom,
   versionStyleOf,
 } from './slides/style'
@@ -130,6 +163,23 @@ export {
   type MeasureFont,
   type TextMeasurer,
 } from './slides/fit'
+export {
+  moveBox,
+  resizeBox,
+  type BoxPlace,
+  type Guides,
+  type ResizeEdges,
+  type SnapDistance,
+} from './slides/arrange'
+export {
+  imageScales,
+  layoutServiceBox,
+  layoutServiceSlide,
+  movedServiceBox,
+  placeImage,
+  resizedServiceBox,
+  serviceBoxPlace,
+} from './slides/service'
 export {
   layoutSong,
   slideWarnings,
@@ -149,6 +199,7 @@ export {
   layoutPresentation,
   type LaidOutPresentation,
   type LeftOutReason,
+  type PresentationGroup,
   type PresentationLayoutOptions,
   type PresentationSlide,
   type PresentationSong,
@@ -156,6 +207,7 @@ export {
 export {
   FADE_MS,
   fontsUsed,
+  imagesUsed,
   presentationPptx,
   type FontFile,
   type FontsUsed,
@@ -168,6 +220,7 @@ export {
   type FontStyle,
   type PptxDocument,
   type PptxFont,
+  type PptxImage,
   type PptxSection,
   type PptxShape,
   type PptxSlide,

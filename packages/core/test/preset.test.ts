@@ -20,6 +20,9 @@ describe('preset files', () => {
       settings: preset.settings,
       unknown: { futureSetting: 'kept' },
       dropped: [],
+      serviceSlides: [],
+      images: {},
+      damagedSlides: 0,
     })
   })
 

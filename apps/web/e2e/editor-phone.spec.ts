@@ -22,7 +22,7 @@ test('lyrics show one version at a time with tabs', async ({ page }) => {
 })
 
 test('the songs drawer picks a song and closes', async ({ page }) => {
-  await page.getByRole('button', { name: 'Presentations and songs' }).tap()
+  await page.getByRole('button', { name: 'Presentations, songs and slides' }).tap()
   const drawer = page.getByRole('dialog')
   await expect(drawer.getByRole('tab', { name: 'Songs' })).toHaveAttribute('aria-selected', 'true')
 
@@ -60,7 +60,7 @@ test('the top bar shows the presentation name; Library is in the ☰ drawer', as
   await name.fill('Youth night')
   await expect(page).toHaveTitle(/^Youth night/)
 
-  await page.getByRole('button', { name: 'Presentations and songs' }).tap()
+  await page.getByRole('button', { name: 'Presentations, songs and slides' }).tap()
   const drawer = page.getByRole('dialog')
   await expect(drawer.getByRole('button', { name: /App library/ })).toBeVisible()
   await drawer.getByRole('tab', { name: 'Presentations' }).tap()
@@ -76,7 +76,7 @@ test('exports a PPT from the top bar', async ({ page }) => {
 })
 
 test('songs are reordered by touch in the drawer', async ({ page }) => {
-  await page.getByRole('button', { name: 'Presentations and songs' }).tap()
+  await page.getByRole('button', { name: 'Presentations, songs and slides' }).tap()
   const songs = page.getByRole('dialog').getByRole('listitem')
   await expect(songs).toHaveCount(4)
   // Let the drawer finish sliding in before measuring.

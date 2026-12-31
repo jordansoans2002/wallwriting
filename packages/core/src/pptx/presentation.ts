@@ -1,14 +1,19 @@
 // The audience PPT (docs/features/export.md#audience-ppt): a laid-out
 // presentation mapped onto the PPTX writer, with speaker notes, one section per
-// song and the fonts to embed.
+// song or service slide, and the fonts to embed.
 
 import { bundledFont, fontFilePath } from '../fonts/catalogue'
 import type { SlideBox } from '../slides/layout'
-import type { LaidOutPresentation, PresentationSlide } from '../slides/presentation'
+import type {
+  LaidOutPresentation,
+  PresentationGroup,
+  PresentationSlide,
+} from '../slides/presentation'
 import {
   writePptx,
   type FontStyle,
   type PptxFont,
+  type PptxImage,
   type PptxSection,
   type PptxSlide,
   type PptxTextBox,
@@ -63,9 +68,16 @@ export function fontsUsed(laid: Pick<LaidOutPresentation, 'slides'>): FontsUsed 
   return { embed: [...embed.values()], notBundled: [...notBundled] }
 }
 
+/** The ids of the background images some slides use, each once. */
+export function imagesUsed(laid: Pick<LaidOutPresentation, 'slides'>): string[] {
+  return [...new Set(laid.slides.flatMap(({ layout }) => (layout.image ? [layout.image.id] : [])))]
+}
+
 export interface PresentationPptxOptions {
   /** The font files from `fontsUsed`, loaded. */
   fonts?: PptxFont[]
+  /** The images from `imagesUsed`, loaded, by id. */
+  images?: Record<string, PptxImage>
   /** The document's title, in its properties. */
   title?: string
   created?: Date
@@ -87,6 +99,7 @@ export function presentationPptx(
     sections: sectionsOf(laid),
     ...(laid.fade && { fadeMs: FADE_MS }),
     fonts: options.fonts ?? [],
+    ...(options.images && { images: options.images }),
     fontEmbedding: 'eot',
     ...(options.title !== undefined && { title: options.title }),
     ...(options.created && { created: options.created }),
@@ -99,6 +112,7 @@ export const FADE_MS = 400
 function pptxSlide({ layout }: PresentationSlide): PptxSlide {
   return {
     background: layout.background,
+    ...(layout.image && { image: layout.image }),
     shapes: layout.shapes,
     // A box with no text and no background would only be in the way when editing.
     boxes: layout.boxes
@@ -123,26 +137,35 @@ function pptxSlide({ layout }: PresentationSlide): PptxSlide {
   }
 }
 
-/** One section per song; blanks are already grouped with their song. */
+/** One section per song or service slide; blanks are already grouped with the one before. */
 function sectionsOf(laid: LaidOutPresentation): PptxSection[] {
-  return laid.songs.map((song, i) => ({
-    name: song.title || `Song ${i + 1}`,
-    slideCount: laid.slides.filter((s) => s.itemId === song.item.id).length,
+  return laid.groups.map((group) => ({
+    name: nameOf(laid, group),
+    slideCount: laid.slides.filter((s) => s.itemId === group.id).length,
   }))
+}
+
+/** A group's title, or its place among the songs when it has none. */
+function nameOf(laid: LaidOutPresentation, group: PresentationGroup): string {
+  if (group.title) return group.title
+  if (group.kind === 'service') return 'Slide'
+  return `Song ${laid.songs.findIndex((s) => s.item.id === group.id) + 1}`
 }
 
 /** For operators in presenter view, which already shows the next slide. In English for now. */
 function speakerNotes(laid: LaidOutPresentation, index: number): string {
   const slide = laid.slides[index]!
-  const at = laid.songs.findIndex((s) => s.item.id === slide.itemId)
-  const song = laid.songs[at]!
-  const name = song.title || `Song ${at + 1}`
+  const groupAt = laid.groups.findIndex((g) => g.id === slide.itemId)
+  const group = laid.groups[groupAt]!
+  const name = nameOf(laid, group)
   if (slide.kind === 'blank') {
-    // The blank at the very start comes before its own song.
-    const next = index === 0 ? song : laid.songs[at + 1]
-    if (!next) return 'End of presentation'
-    return `Next: ${next.title || `Song ${laid.songs.indexOf(next) + 1}`}`
+    // The blank at the very start comes before its own group.
+    const next = index === 0 ? group : laid.groups[groupAt + 1]
+    return next ? `Next: ${nameOf(laid, next)}` : 'End of presentation'
   }
+  if (group.kind === 'service') return name
+  const at = laid.songs.findIndex((s) => s.item.id === group.id)
+  const song = laid.songs[at]!
   const parts =
     slide.kind === 'title'
       ? [

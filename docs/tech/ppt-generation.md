@@ -19,7 +19,8 @@
 - **Kept simple for editing in PowerPoint:** no templates or placeholders. The background is set on the slide master; each version on each slide is a plain text box. Bulk changes use PowerPoint's own tools (Format Background, then Apply to All; Replace Fonts).
   - Fonts are set directly on the text (needed for Indian scripts), so **changing the font in the slide master doesn't change the lyrics**. Expected, not a bug.
   - Changes made in PowerPoint don't come back into the app.
-- Sections: one per song ([export.md](../features/export.md)).
+- **Background images** (service slides) are a locked picture behind the text, cropped at the slide's edges, or smaller than the slide. Not a background fill: the crop was ignored there when a sample was opened, squashing the image. Each image file is stored once, however many slides use it. JPEG and PNG only. *(Added 2026-12-31.)*
+- Sections: one per song or service slide ([export.md](../features/export.md)).
 - Speaker notes: song title and section label ([export.md](../features/export.md)).
 - Fades between slides, as an option: a fade transition on every slide (supported since PowerPoint 2007), 0.4 s long. PowerPoint 2007 ignores the length and uses its own.
 - The stage PPT (Phase 4) uses the same writer with the stage layout, so the slide count matches by construction.

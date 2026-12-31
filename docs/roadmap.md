@@ -41,6 +41,7 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - Preview: strip, cursor following, click to scroll, warnings ([preview.md](features/preview.md))
 - Audience PPT export with export summary and speaker notes ([export.md](features/export.md))
 - Last 5 unsaved presentations kept on the device for recovery, under Recent on this device; presentation name in the top bar; clear songs ([presentations.md](features/presentations.md#kept-on-this-device))
+- **Service slides**, built before the live display: slides for readings, welcome, sermon and so on, kept in the preset, with details filled in from one list; placed among the songs by dragging; PPT export ([service-slides.md](features/service-slides.md)) *(added 2026-12-31)*
 
 **Result:** a better version of today's app.
 
@@ -50,6 +51,7 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - Controls, black screen, clear text, jump to section
 - Add a song while presenting; fade option
 - Reload safety: the installed website reopens without internet; a reload restores the current presentation
+- Service slides in the live display: the Slides section in the operator view, showing a slide at any time, and Next following the order ([service-slides.md](features/service-slides.md#showing-them))
 
 **Result:** usable for a full Sunday service, from the app or from a PPT.
 
@@ -71,11 +73,13 @@ Items 2 and 3 are the riskiest assumptions, so they come first.
 - Stage preview switch
 - Stage PPT with next-slide options ([export.md](features/export.md#stage-ppt))
 - Stage window in live display
+- Service slides in the stage PPT and stage window ([service-slides.md](features/service-slides.md))
 
 ### Phase 5: Church libraries
 - Create a library (one owned per user); owner, editor and viewer roles; invite by email
 - Publish a device library as a church library
 - Private or public, with shareable link
+- Service slides and their images in library presets, up to 20 images per library ([service-slides.md](features/service-slides.md))
 - Platform admin tools for takedowns
 
 ### Phase 6: Android app
@@ -117,13 +121,13 @@ Device-library saved presentations could come earlier, with Phase 6 (Android).
 
 **Slides and display**
 - Automatic splitting; shrink to fit as an option
-- Background images, custom aspect ratios
+- Background images behind lyrics, custom aspect ratios
 - Whole-presentation preview, warnings list, full-screen preview
 - "Split here" / "merge" buttons
 - Livestream output, live follow-along (reusing live sessions)
 
 **Presentations and export**
-- Announcements, Bible passages ([bible.md](features/bible.md))
+- Bible passages ([bible.md](features/bible.md))
 - Add songs from a pasted list
 - PDF, set list, slide images, other formats
 

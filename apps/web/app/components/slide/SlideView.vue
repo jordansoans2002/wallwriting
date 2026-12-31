@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SlideBox, SlideLayout } from '@wallwriting/core'
 import { slideFontFamily } from '~/lib/slide-fonts'
+import { slideImageUrl } from '~/lib/slide-images'
 
 // One slide, drawn from the layout core worked out (docs/tech/slide-rendering.md):
 // at its size in points, one CSS pixel per point, then scaled to the width given.
@@ -8,6 +9,25 @@ import { slideFontFamily } from '~/lib/slide-fonts'
 const props = defineProps<{ layout: SlideLayout; width: number }>()
 
 const scale = computed(() => props.width / props.layout.width)
+
+/** The whole background image; the slide's edges hide the parts cropped off. */
+const image = computed(() => {
+  const { image } = props.layout
+  const src = image && slideImageUrl(image.id)
+  if (!src) return null
+  const { left, top, right, bottom } = image.crop
+  const width = image.width / (1 - left - right)
+  const height = image.height / (1 - top - bottom)
+  return {
+    src,
+    style: {
+      width: `${width}px`,
+      height: `${height}px`,
+      left: `${image.x - left * width}px`,
+      top: `${image.y - top * height}px`,
+    },
+  }
+})
 
 const JUSTIFY = { top: 'flex-start', middle: 'center', bottom: 'flex-end' } as const
 
@@ -44,6 +64,14 @@ function boxStyle(box: SlideBox) {
         transform: `scale(${scale})`,
       }"
     >
+      <img
+        v-if="image"
+        :src="image.src"
+        :style="image.style"
+        alt=""
+        draggable="false"
+        class="pointer-events-none absolute max-w-none select-none"
+      />
       <div
         v-for="(shape, i) in layout.shapes"
         :key="`shape-${i}`"

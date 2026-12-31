@@ -13,7 +13,7 @@ const kinds = (laid: ReturnType<typeof layoutPresentation>) =>
 function parts(bytes: Uint8Array): Record<string, string> {
   return Object.fromEntries(
     Object.entries(unzipSync(bytes))
-      .filter(([name]) => !name.endsWith('.fntdata'))
+      .filter(([name]) => !name.endsWith('.fntdata') && !name.startsWith('ppt/media/'))
       .map(([name, data]) => [name, strFromU8(data)]),
   )
 }

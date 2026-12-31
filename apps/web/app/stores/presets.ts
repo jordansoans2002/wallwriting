@@ -1,4 +1,9 @@
-import { FORMAT_VERSION, type PartialSettings, type Preset } from '@wallwriting/core'
+import {
+  FORMAT_VERSION,
+  type PartialSettings,
+  type Preset,
+  type ServiceSlideDesign,
+} from '@wallwriting/core'
 import { defineStore } from 'pinia'
 import { newId } from '~/lib/id'
 import { storage } from '~/lib/storage'
@@ -32,12 +37,14 @@ export const usePresetsStore = defineStore('presets', () => {
   async function create(
     name: string,
     settings: PartialSettings,
-    unknown?: Record<string, unknown>,
+    extra: { unknown?: Record<string, unknown>; serviceSlides?: ServiceSlideDesign[] } = {},
   ): Promise<Preset> {
+    const { unknown, serviceSlides } = extra
     const preset: Preset = {
       id: newId(),
       name: name.trim(),
       settings: { ...settings },
+      ...(serviceSlides?.length && { serviceSlides }),
       ...(unknown && Object.keys(unknown).length > 0 && { unknown }),
       formatVersion: FORMAT_VERSION,
     }
@@ -46,7 +53,10 @@ export const usePresetsStore = defineStore('presets', () => {
     return preset
   }
 
-  async function update(id: string, change: Partial<Pick<Preset, 'name' | 'settings'>>) {
+  async function update(
+    id: string,
+    change: Partial<Pick<Preset, 'name' | 'settings' | 'serviceSlides'>>,
+  ) {
     const preset = byId(id)
     if (!preset) return
     Object.assign(preset, change)

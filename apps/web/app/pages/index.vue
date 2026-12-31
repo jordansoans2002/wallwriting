@@ -3,13 +3,15 @@ import type { SplitterItem } from '@nuxt/ui'
 import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { useEditorStore } from '~/stores/editor'
 import { useRecentStore } from '~/stores/recent'
-import { EDITOR_WIDTHS, type LeftPanel, type RightPanel } from '~/composables/useEditorLayout'
+import { useServiceStore } from '~/stores/service'
+import { EDITOR_WIDTHS, type LeftPanel, type RightTab } from '~/composables/useEditorLayout'
 
 // The presentation editor's frame (docs/tech/ui.md#screen-layout): top bar,
 // edge tabs with their panels, the selected song's lyrics, and the preview.
 const { t } = useI18n()
 const editor = useEditorStore()
 const recent = useRecentStore()
+const service = useServiceStore()
 const { label } = usePresentationLabel()
 useHead({
   // The presentation's name or song titles first, so tabs can be told apart.
@@ -49,24 +51,44 @@ const leftTab = computed({
   get: () => left.value ?? 'songs',
   set: (tab: LeftPanel) => (left.value = tab),
 })
-const rightTab = computed({
-  get: () => right.value ?? 'song-settings',
-  set: (tab: RightPanel) => (right.value = tab),
+// While a service slide is open, Song settings shows as Slide settings and Song
+// details is hidden; opening a song switches both back (docs/tech/ui.md#service-slides).
+const slideOpen = computed(() => service.selected !== null)
+const rightShown = computed<RightTab | null>({
+  get: () => {
+    if (!slideOpen.value) return right.value
+    if (right.value === 'song-settings') return 'slide-settings'
+    return right.value === 'song-details' ? null : right.value
+  },
+  set: (tab) => (right.value = tab === 'slide-settings' ? 'song-settings' : tab),
 })
-const rightDrawerTabs = computed(() => [
-  { id: 'presentation-settings' as const, label: t('panels.short.presentationSettings') },
-  { id: 'song-settings' as const, label: t('panels.short.songSettings') },
-  { id: 'song-details' as const, label: t('panels.short.songDetails') },
+const rightTab = computed<RightTab>({
+  get: () => rightShown.value ?? (slideOpen.value ? 'slide-settings' : 'song-settings'),
+  set: (tab) => (rightShown.value = tab),
+})
+const rightDrawerTabs = computed<{ id: RightTab; label: string }[]>(() => [
+  { id: 'presentation-settings', label: t('panels.short.presentationSettings') },
+  ...(slideOpen.value
+    ? [{ id: 'slide-settings' as const, label: t('panels.short.slideSettings') }]
+    : [
+        { id: 'song-settings' as const, label: t('panels.short.songSettings') },
+        { id: 'song-details' as const, label: t('panels.short.songDetails') },
+      ]),
 ])
 
 const leftTabs = computed(() => [
   { id: 'presentations' as const, label: t('panels.presentations') },
   { id: 'songs' as const, label: t('panels.songs') },
+  { id: 'slides' as const, label: t('panels.slides') },
 ])
-const rightTabs = computed(() => [
-  { id: 'presentation-settings' as const, label: t('panels.presentationSettings') },
-  { id: 'song-settings' as const, label: t('panels.songSettings') },
-  { id: 'song-details' as const, label: t('panels.songDetails') },
+const rightTabs = computed<{ id: RightTab; label: string }[]>(() => [
+  { id: 'presentation-settings', label: t('panels.presentationSettings') },
+  ...(slideOpen.value
+    ? [{ id: 'slide-settings' as const, label: t('panels.slideSettings') }]
+    : [
+        { id: 'song-settings' as const, label: t('panels.songSettings') },
+        { id: 'song-details' as const, label: t('panels.songDetails') },
+      ]),
 ])
 
 // The left panel's width, in px, remembered. It never squeezes the lyrics below
@@ -80,7 +102,7 @@ const leftMax = computed(() =>
     rowWidth.value -
       2 * EDITOR_WIDTHS.edgeTabs -
       EDITOR_WIDTHS.resizeHandle -
-      (right.value ? EDITOR_WIDTHS.rightPanel : 0) -
+      (rightShown.value ? EDITOR_WIDTHS.rightPanel : 0) -
       EDITOR_WIDTHS.centreMin,
   ),
 )
@@ -119,9 +141,11 @@ const slides = computed(() => editor.preview.slides)
 
     <main class="flex min-h-0 flex-1 flex-col">
       <EditorContinueBar />
-      <EditorSongArea compact />
+      <EditorSlideArea v-if="slideOpen" compact class="min-h-0 flex-1" />
+      <EditorSongArea v-else compact />
     </main>
     <div
+      v-if="!slideOpen"
       :class="
         phonePreviewOpen ? 'flex h-44 shrink-0 [@media(max-height:500px)]:h-28' : 'flex shrink-0'
       "
@@ -145,6 +169,7 @@ const slides = computed(() => editor.preview.slides)
         <EditorLibraryButton block />
       </template>
       <EditorPresentationsPanel v-if="leftTab === 'presentations'" @picked="drawer = null" />
+      <EditorSlidesPanel v-else-if="leftTab === 'slides'" @picked="drawer = null" />
       <EditorSongsPanel v-else @picked="drawer = null" />
     </EditorPhoneDrawer>
     <EditorPhoneDrawer
@@ -156,6 +181,7 @@ const slides = computed(() => editor.preview.slides)
     >
       <KeepAlive>
         <EditorPresentationSettings v-if="rightTab === 'presentation-settings'" />
+        <EditorSlideSettings v-else-if="rightTab === 'slide-settings'" />
         <EditorSongSettings v-else-if="rightTab === 'song-settings'" />
         <EditorSongDetails v-else />
       </KeepAlive>
@@ -176,6 +202,7 @@ const slides = computed(() => editor.preview.slides)
           :style="{ width: `${leftShown}px` }"
         >
           <EditorPresentationsPanel v-if="left === 'presentations'" />
+          <EditorSlidesPanel v-else-if="left === 'slides'" />
           <EditorSongsPanel v-else />
         </div>
         <EditorPanelResizer
@@ -188,7 +215,9 @@ const slides = computed(() => editor.preview.slides)
 
       <main class="flex min-w-0 flex-1 flex-col">
         <EditorContinueBar />
+        <EditorSlideArea v-if="slideOpen" class="min-h-0 flex-1" />
         <USplitter
+          v-else
           id="editor-rows"
           orientation="vertical"
           :items="rows"
@@ -210,23 +239,33 @@ const slides = computed(() => editor.preview.slides)
             />
           </template>
         </USplitter>
-        <EditorPreviewPanel v-if="!previewOpen" v-model:open="previewOpen" :slides="slides" />
+        <EditorPreviewPanel
+          v-if="!previewOpen && !slideOpen"
+          v-model:open="previewOpen"
+          :slides="slides"
+        />
       </main>
 
       <aside
-        v-if="right"
-        :id="`panel-${right}`"
+        v-if="rightShown"
+        :id="`panel-${rightShown}`"
         class="shrink-0 border-l border-default bg-default"
         :style="{ width: `${EDITOR_WIDTHS.rightPanel}px` }"
       >
         <KeepAlive>
-          <EditorPresentationSettings v-if="right === 'presentation-settings'" />
-          <EditorSongSettings v-else-if="right === 'song-settings'" />
+          <EditorPresentationSettings v-if="rightShown === 'presentation-settings'" />
+          <EditorSlideSettings v-else-if="rightShown === 'slide-settings'" />
+          <EditorSongSettings v-else-if="rightShown === 'song-settings'" />
           <EditorSongDetails v-else />
         </KeepAlive>
       </aside>
 
-      <EditorEdgeTabs v-model="right" side="right" :label="t('panels.right')" :tabs="rightTabs" />
+      <EditorEdgeTabs
+        v-model="rightShown"
+        side="right"
+        :label="t('panels.right')"
+        :tabs="rightTabs"
+      />
     </div>
   </div>
 </template>
