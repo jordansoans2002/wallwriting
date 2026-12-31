@@ -70,6 +70,12 @@ export function fontForText(text: string): { font: string; lang: string } {
   return { font, lang }
 }
 
+/** The default font, language tag and line spacing for some text, from its script. */
+export function textDefaults(text: string): { font: string; lang: string; lineSpacing: number } {
+  const defaults = SCRIPT_DEFAULTS[detectScript(text) ?? 'latin']
+  return { lineSpacing: DEFAULT_LINE_SPACING, ...defaults }
+}
+
 /** The title slide's text from settings values, with a font for the title's script. */
 export function titleStyleFrom(values: Settings, title = ''): TitleStyle {
   return {

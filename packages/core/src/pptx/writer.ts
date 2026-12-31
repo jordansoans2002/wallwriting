@@ -5,6 +5,7 @@ import { strToU8, zipSync, type Zippable } from 'fflate'
 import { canEmbed, readFontInfo, toEot, type FontInfo } from './font'
 import {
   backgroundXml,
+  imageBackgroundXml,
   MASTER_ID,
   notesMasterXml,
   notesSlideXml,
@@ -56,8 +57,16 @@ export interface PptxShape {
   colour: Colour
 }
 
+/** An image file, stored once however many slides use it. */
+export interface PptxImage {
+  data: Uint8Array
+  type: 'image/jpeg' | 'image/png'
+}
+
 export interface PptxSlide {
   background: Colour
+  /** Fills the background, cropped by shares of the image; its id is a key of the document's images. */
+  image?: { id: string; crop: { left: number; top: number; right: number; bottom: number } }
   /** Drawn first, behind the text boxes. */
   shapes?: PptxShape[]
   boxes: PptxTextBox[]
@@ -103,6 +112,7 @@ export interface PptxDocument {
   title?: string
   fonts?: PptxFont[]
   fontEmbedding?: FontEmbedding
+  images?: Record<string, PptxImage>
   /** Written as the file's created and modified time. Fixed in tests so output is repeatable. */
   created?: Date
 }
@@ -219,6 +229,9 @@ function sectionsXml(sections: PptxSection[]): string {
   )
 }
 
+/** The relationship from a slide to its background image. */
+const IMAGE_REL = 'rId3'
+
 /** The first slide's id in presentation.xml; the lowest allowed. */
 const SLIDE_ID = 256
 
@@ -227,7 +240,11 @@ function slideXml(slide: PptxSlide, doc: PptxDocument): string {
   return (
     XML_HEADER +
     `<p:sld ${PML_NAMESPACES}><p:cSld>` +
-    (slide.background === doc.background ? '' : backgroundXml(slide.background)) +
+    (slide.image
+      ? imageBackgroundXml(IMAGE_REL, slide.image.crop)
+      : slide.background === doc.background
+        ? ''
+        : backgroundXml(slide.background)) +
     spTree(
       shapes.map((shape, i) => shapeXml(shape, i + 2)).join('') +
         slide.boxes.map((box, i) => textBoxXml(box, shapes.length + i + 2)).join(''),
@@ -353,6 +370,17 @@ export function writePptx(doc: PptxDocument): Uint8Array {
           .join('') +
         '</p:embeddedFontLst>'
 
+  // Background images: one file each, in the order they're first used.
+  const media = new Map<string, { file: string; image: PptxImage }>()
+  for (const { image: used } of doc.slides) {
+    if (!used || media.has(used.id)) continue
+    const image = doc.images?.[used.id]
+    if (!image) throw new Error(`Image "${used.id}" wasn't given`)
+    const extension = image.type === 'image/png' ? 'png' : 'jpeg'
+    media.set(used.id, { file: `image${media.size + 1}.${extension}`, image })
+  }
+  const imageTypes = new Set([...media.values()].map(({ image }) => image.type))
+
   // Content types and package relationships.
   put(
     '[Content_Types].xml',
@@ -363,6 +391,11 @@ export function writePptx(doc: PptxDocument): Uint8Array {
       (faces.length > 0
         ? '<Default Extension="fntdata" ContentType="application/x-fontdata"/>'
         : '') +
+      [...imageTypes]
+        .map(
+          (type) => `<Default Extension="${type.slice('image/'.length)}" ContentType="${type}"/>`,
+        )
+        .join('') +
       `<Override PartName="/ppt/presentation.xml" ContentType="${PML}.presentation.main+xml"/>` +
       `<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="${PML}.slideMaster+xml"/>` +
       `<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="${PML}.slideLayout+xml"/>` +
@@ -481,6 +514,15 @@ export function writePptx(doc: PptxDocument): Uint8Array {
               },
             ]
           : []),
+        ...(slide.image
+          ? [
+              {
+                id: IMAGE_REL,
+                type: `${REL}/image`,
+                target: `../media/${media.get(slide.image.id)!.file}`,
+              },
+            ]
+          : []),
       ]),
     )
   })
@@ -505,6 +547,10 @@ export function writePptx(doc: PptxDocument): Uint8Array {
     })
   }
 
+  // Already compressed, like the fonts.
+  for (const { file, image } of media.values()) {
+    files[`ppt/media/${file}`] = [image.data, { level: 0 }]
+  }
   Object.assign(files, fontFiles)
 
   // Fixed timestamps in the zip too, so the same input gives the same bytes.

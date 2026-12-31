@@ -72,7 +72,7 @@ export interface SlideStyle {
 }
 
 /** What a text box holds. */
-export type BoxRole = 'lyrics' | 'title' | 'details' | 'footer' | 'label'
+export type BoxRole = 'lyrics' | 'title' | 'details' | 'footer' | 'label' | 'service'
 
 export interface SlideBox {
   role: BoxRole
@@ -125,10 +125,18 @@ export interface SlideShape {
   colour: Colour
 }
 
+/** A background image, and the shares of it cropped from each side so it fills the slide. */
+export interface SlideImage {
+  id: string
+  crop: { left: number; top: number; right: number; bottom: number }
+}
+
 export interface SlideLayout {
   width: number
   height: number
   background: Colour
+  /** Drawn over the background colour, behind everything else (service slides). */
+  image?: SlideImage
   /** Drawn behind the text boxes. */
   shapes: SlideShape[]
   boxes: SlideBox[]

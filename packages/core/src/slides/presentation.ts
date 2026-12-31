@@ -1,18 +1,21 @@
-// Every slide of a presentation, in order: each song's slides, with blank
-// slides before, between and after (docs/features/export.md#audience-ppt). The
-// PPT export and the live display show these.
+// Every slide of a presentation, in order: each song's slides and the service
+// slides placed among them, with blank slides before, between and after
+// (docs/features/export.md#audience-ppt). The PPT export and the live display
+// show these.
 
 import type { SongWarning } from '../lyrics/sequence'
 import type { Presentation, SongItem } from '../model/presentation'
+import { presentationOrder, type ServiceSlide } from '../model/service-slide'
 import { resolveSettings, type SettingsContext } from '../settings/resolve'
 import type { SlideLayout } from './layout'
+import { layoutServiceSlide } from './service'
 import { layoutSong, slideWarnings, type SlideWarning } from './song'
 import { slideStyleFrom } from './style'
 import type { TextMeasurer } from './fit'
 
 export interface PresentationSlide {
-  kind: 'title' | 'lyrics' | 'blank'
-  /** The song it's grouped under. A blank between songs belongs to the song before it. */
+  kind: 'title' | 'lyrics' | 'service' | 'blank'
+  /** The song or service slide it's grouped under. A blank belongs to the group before it. */
   itemId: string
   /** The section label, e.g. "Chorus"; null for none. */
   label: string | null
@@ -33,6 +36,15 @@ export interface PresentationSong {
   warnings: SongWarning[]
 }
 
+/** The slides that belong together: a song's, or one service slide, with the blank after them. */
+export interface PresentationGroup {
+  kind: 'song' | 'service'
+  /** The song item's or service slide's id: its slides' `itemId`. */
+  id: string
+  /** The song's title or the slide's name; empty when it has none. */
+  title: string
+}
+
 /** Why a song has no slides. */
 export type LeftOutReason =
   /** It has lyrics, but no version is chosen. */
@@ -48,6 +60,10 @@ export interface LaidOutPresentation {
   slides: PresentationSlide[]
   /** The songs with slides, in order. */
   songs: PresentationSong[]
+  /** The songs and service slides with slides, in order. */
+  groups: PresentationGroup[]
+  /** Service slides without a position. */
+  unplaced: ServiceSlide[]
   leftOut: { item: SongItem; reason: LeftOutReason }[]
   fade: boolean
 }
@@ -58,6 +74,8 @@ export interface PresentationLayoutOptions {
   measurer?: TextMeasurer
   /** Only this song, with no blank slides, to paste into another PPT. */
   onlyItemId?: string
+  /** False leaves every service slide out ("Export slides with PPT" off). */
+  serviceSlides?: boolean
 }
 
 /** Lays out a whole presentation, or one song of it. */
@@ -76,11 +94,37 @@ export function layoutPresentation(
   const items = single
     ? presentation.items.filter((i) => i.id === options.onlyItemId)
     : presentation.items
+  const { ordered, unplaced } = presentationOrder({
+    items,
+    serviceSlides:
+      single || options.serviceSlides === false ? [] : (presentation.serviceSlides ?? []),
+  })
 
   const songs: PresentationSong[] = []
   const leftOut: LaidOutPresentation['leftOut'] = []
-  const groups: { itemId: string; slides: PresentationSlide[] }[] = []
-  for (const item of items) {
+  const groups: (PresentationGroup & { slides: PresentationSlide[] })[] = []
+  for (const entry of ordered) {
+    if (entry.kind === 'service') {
+      const { id, design } = entry.slide
+      const layout = layoutServiceSlide(entry.slide, style, options.measurer)
+      groups.push({
+        kind: 'service',
+        id,
+        title: design.name.trim(),
+        slides: [
+          {
+            kind: 'service',
+            itemId: id,
+            label: null,
+            number: 0,
+            layout,
+            warnings: layout.warnings,
+          },
+        ],
+      })
+      continue
+    }
+    const { item } = entry
     const title = titleOf(item)
     const reason = leftOutReason(item, title)
     if (reason) {
@@ -113,7 +157,7 @@ export function layoutPresentation(
       }
     })
     songs.push({ item, title, lyricsSlides: number, warnings: laid.warnings })
-    groups.push({ itemId: item.id, slides })
+    groups.push({ kind: 'song', id: item.id, title, slides })
   }
 
   if (values.blankBetweenSongs && !single) {
@@ -132,8 +176,12 @@ export function layoutPresentation(
         warnings: [],
       },
     })
-    groups[0]?.slides.unshift(blank(groups[0].itemId))
-    for (const g of groups) g.slides.push(blank(g.itemId))
+    groups[0]?.slides.unshift(blank(groups[0].id))
+    groups.forEach((g, i) => {
+      // Service slides in a row follow each other directly.
+      if (g.kind === 'service' && groups[i + 1]?.kind === 'service') return
+      g.slides.push(blank(g.id))
+    })
   }
 
   return {
@@ -142,6 +190,8 @@ export function layoutPresentation(
     background: style.background,
     slides: groups.flatMap((g) => g.slides),
     songs,
+    groups: groups.map(({ kind, id, title }) => ({ kind, id, title })),
+    unplaced,
     leftOut,
     fade: values.fade,
   }

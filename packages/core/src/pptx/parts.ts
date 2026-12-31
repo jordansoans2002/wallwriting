@@ -20,6 +20,34 @@ export function backgroundXml(colour: string): string {
   return `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`
 }
 
+/**
+ * An image filling the background, cropped by shares of its width and height.
+ * Written as PowerPoint does for backgrounds: stretched past the slide's edges
+ * (negative offsets), not as a source crop.
+ */
+export function imageBackgroundXml(
+  relId: string,
+  crop: { left: number; top: number; right: number; bottom: number },
+): string {
+  // Offsets are thousandths of a percent of the slide, not of the image.
+  const side = (name: string, share: number, visible: number) => {
+    const value = Math.round((share / visible) * 100_000)
+    return value > 0 ? ` ${name}="-${value}"` : ''
+  }
+  const across = 1 - crop.left - crop.right
+  const down = 1 - crop.top - crop.bottom
+  const offsets =
+    side('l', crop.left, across) +
+    side('t', crop.top, down) +
+    side('r', crop.right, across) +
+    side('b', crop.bottom, down)
+  return (
+    '<p:bg><p:bgPr><a:blipFill dpi="0" rotWithShape="1">' +
+    `<a:blip r:embed="${relId}"/><a:srcRect/><a:stretch><a:fillRect${offsets}/></a:stretch>` +
+    '</a:blipFill><a:effectLst/></p:bgPr></p:bg>'
+  )
+}
+
 const COLOURS: [string, string][] = [
   ['dk1', '000000'],
   ['lt1', 'FFFFFF'],

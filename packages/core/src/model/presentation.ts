@@ -1,6 +1,7 @@
 // Presentation model (docs/features/presentations.md).
 
 import type { PartialSettings } from '../settings/definition'
+import type { ServiceSlide } from './service-slide'
 import type { Song } from './song'
 
 /** A song in a presentation: its own copy, so edits stay in this presentation. */
@@ -18,7 +19,7 @@ export interface SongItem {
   settings?: PartialSettings
 }
 
-/** A presentation is a list of items. Songs come first; Bible passages and announcements later. */
+/** A presentation is a list of items. Songs come first; Bible passages later. */
 export type PresentationItem = SongItem
 
 /** A presentation's settings: its preset, and its own changes for all songs. */
@@ -34,4 +35,6 @@ export interface Presentation {
   name: string
   items: PresentationItem[]
   settings?: PresentationSettings
+  /** Its own copy of the preset's service slides, with this week's details and positions. */
+  serviceSlides?: ServiceSlide[]
 }
