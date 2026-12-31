@@ -1,17 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { tab } from './helpers'
 
 // Presentations kept on this device (docs/features/presentations.md#kept-on-this-device).
 const name = (page: Page) => page.getByRole('textbox', { name: 'Presentation name' })
 const songTitle = (page: Page) => page.getByRole('textbox', { name: 'Song' })
 const recentList = (page: Page) =>
   page.locator('#panel-presentations').getByRole('list', { name: 'Recent on this device' })
-
-async function openPresentations(page: Page) {
-  await page
-    .getByRole('navigation', { name: 'Left panels' })
-    .getByRole('button', { name: 'Presentations' })
-    .click()
-}
 
 test('opens blank, and a refresh brings back what was typed', async ({ page }) => {
   await page.goto('/')
@@ -50,18 +44,16 @@ test('a presentation open in another tab is marked and not opened twice', async 
 
   const other = await context.newPage()
   await other.goto('/')
-  await openPresentations(other)
+  await tab(other, 'Left', 'Presentations')
   const item = recentList(other).getByRole('listitem').filter({ hasText: 'Holy, Holy, Holy' })
   await expect(item).toContainText('open in another tab')
   await expect(item.getByRole('button', { name: /Holy/ }).first()).toBeDisabled()
 })
 
 test('new, open, clear songs and delete with Undo', async ({ page }) => {
-  page.on('pageerror', (e) => console.log('PAGEERROR', e.message))
-  page.on('console', (m) => console.log('CONSOLE', m.text()))
   await page.goto('/')
   await songTitle(page).fill('First song')
-  await openPresentations(page)
+  await tab(page, 'Left', 'Presentations')
   const panel = page.locator('#panel-presentations')
 
   // New: the first one moves into the list.
@@ -95,7 +87,7 @@ test('new, open, clear songs and delete with Undo', async ({ page }) => {
 
 test('keeps 5, dropping the one changed longest ago', async ({ page }) => {
   await page.goto('/')
-  await openPresentations(page)
+  await tab(page, 'Left', 'Presentations')
   for (const n of [1, 2, 3, 4, 5, 6]) {
     await songTitle(page).fill(`Song ${n}`)
     await page
@@ -118,7 +110,7 @@ test('keeps 5, dropping the one changed longest ago', async ({ page }) => {
 test('Rename puts the cursor in the name', async ({ page }) => {
   await page.goto('/')
   await songTitle(page).fill('Amazing Grace')
-  await openPresentations(page)
+  await tab(page, 'Left', 'Presentations')
   await page
     .locator('#panel-presentations')
     .getByRole('button', { name: 'More actions for Amazing Grace' })

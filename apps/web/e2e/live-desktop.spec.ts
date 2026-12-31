@@ -1,20 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openPresentDialog, presentInWindow, slideOn, startPresenting, tab } from './helpers'
 
-// Presenting from the editor (docs/features/live-display.md). Headless Chromium
-// has one screen, so the slides go to a window without a chosen screen.
+// Presenting from the editor (docs/features/live-display.md).
 const bar = (page: Page) => page.getByRole('region', { name: 'Live display' })
-const slideOn = (display: Page) => display.getByTestId('shown-slide').last()
 
-async function openDialog(page: Page) {
-  await page.getByRole('button', { name: 'Present', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible()
-}
 async function present(page: Page): Promise<Page> {
-  await openDialog(page)
-  await page.getByRole('radio', { name: /window I'll drag/ }).click()
-  const popup = page.waitForEvent('popup')
-  await page.getByRole('button', { name: 'Start presenting' }).click()
-  const display = await popup
+  const display = await presentInWindow(page)
   await expect(bar(page).getByRole('button', { name: 'Full screen' })).toBeVisible()
   await bar(page).getByRole('button', { name: 'Editor' }).click()
   return display
@@ -132,11 +123,9 @@ test('a chosen screen: the next key press makes the window full-screen', async (
     })
   })
   await page.reload()
-  await openDialog(page)
+  await openPresentDialog(page)
   await expect(page.getByRole('radio', { name: 'Projector · 1280 × 800' })).toBeChecked()
-  const popup = page.waitForEvent('popup')
-  await page.getByRole('button', { name: 'Start presenting' }).click()
-  const display = await popup
+  const display = await startPresenting(page)
   await expect(bar(page).getByRole('button', { name: 'Full screen' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await expect(bar(page).getByRole('button', { name: 'Full screen' })).toBeHidden()
@@ -155,7 +144,7 @@ test('says when the display window is closed, and opens it again', async ({ page
 })
 
 test('one screen: full-screen here, with the keys, until it’s left', async ({ page }) => {
-  await openDialog(page)
+  await openPresentDialog(page)
   await page.getByRole('radio', { name: 'This screen only' }).click()
   await page.getByRole('button', { name: 'Start presenting' }).click()
   const screen = page.getByTestId('one-screen')
@@ -173,10 +162,7 @@ test('asks before switching presentation, and keeps the slide until another is s
 }) => {
   const display = await present(page)
   await presentAmazingGrace(page, display)
-  await page
-    .getByRole('navigation', { name: 'Left panels' })
-    .getByRole('button', { name: 'Presentations' })
-    .click()
+  await tab(page, 'Left', 'Presentations')
   await page.getByRole('button', { name: 'New presentation' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Switch' }).click()
   await expect(page.getByRole('textbox', { name: 'Song' })).toHaveValue('')

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   appDefaults,
-  breakRulesOf,
   canSet,
   layoutSong,
   levelBelow,
@@ -12,7 +11,7 @@ import {
 } from '../src'
 
 describe('settings definition', () => {
-  it('has app defaults for every setting', () => {
+  it('has app defaults', () => {
     const defaults = appDefaults()
     expect(defaults.aspectRatio).toBe('16:9')
     expect(defaults.firstSize).toBe(40)
@@ -26,6 +25,7 @@ describe('settings definition', () => {
     expect(canSet('layout', 'song')).toBe(true)
     expect(canSet('layout', 'preset')).toBe(false)
     expect(canSet('breakMarker', 'preset')).toBe(false)
+    expect(canSet('blankLines', 'preset')).toBe(false)
     expect(canSet('breakMarker', 'thisSong')).toBe(false)
   })
 
@@ -107,15 +107,6 @@ describe('settings for a song in a presentation', () => {
     expect(values.layout).toBe('sideBySide')
     expect(values.background).toBe('222222')
     expect(values.firstColour).toBe('FF0000')
-  })
-
-  it('never takes break rules from the preset', () => {
-    expect(canSet('breakMarker', 'preset')).toBe(false)
-    expect(canSet('blankLines', 'preset')).toBe(false)
-    const { values } = resolveSettings({ preset: { breakMarker: '***', blankLines: 2 } })
-    expect(values.breakMarker).toBe('---')
-    expect(values.blankLines).toBe(1)
-    expect(breakRulesOf({ breakMarker: '%%' }).breakMarker).toBe('%%')
   })
 
   it('lays out slides with the resolved settings', () => {

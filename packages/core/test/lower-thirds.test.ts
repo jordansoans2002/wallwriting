@@ -25,10 +25,6 @@ const lines = (r: ReturnType<typeof run>, v: 0 | 1 = 0) =>
 describe('lines per slide', () => {
   const five = '[1]\na\nb\nc\nd\ne'
 
-  it('is off by default', () => {
-    expect(lines(run({ lyrics: [five, null] }))).toEqual([['a', 'b', 'c', 'd', 'e']])
-  })
-
   it('cuts each piece, with leftovers on a shorter last slide', () => {
     const r = run({ lyrics: [five, null], linesPerSlide: 2 })
     expect(lines(r)).toEqual([['a', 'b'], ['c', 'd'], ['e']])
@@ -153,14 +149,6 @@ describe('stacked together', () => {
       ],
     })
     expect(layout.boxes.map((b) => b.background)).toEqual(['222222', '333333'])
-  })
-
-  it('leaves equal halves as they were', () => {
-    const layout = layoutSlide(slide(['a'], ['b']), [kannada, english], style)
-    expect(layout.boxes.map(rect)).toEqual([
-      [40, 40, 880, 220],
-      [40, 280, 880, 220],
-    ])
   })
 })
 

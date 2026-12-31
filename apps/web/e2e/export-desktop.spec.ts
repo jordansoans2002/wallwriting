@@ -63,7 +63,7 @@ test('exports one song, without blank slides', async ({ page }) => {
   expect(ppt.slides).toBe(3)
 })
 
-test('shows warnings and songs left out, and exports anyway', async ({ page }) => {
+test('lists songs left out, and needs a file name', async ({ page }) => {
   await page.getByRole('button', { name: 'Add song' }).click()
   await page.getByRole('button', { name: 'Export PPT' }).click()
   const left = dialog(page).getByRole('listitem').filter({ hasText: 'Untitled song' })

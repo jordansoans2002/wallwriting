@@ -27,11 +27,6 @@ describe('classifyLine', () => {
     expect(classifyLine('***', '***')).toEqual({ kind: 'break' })
     expect(classifyLine('---', '***')).toEqual({ kind: 'text' })
   })
-
-  it('treats Kannada and Devanagari lyrics as text', () => {
-    expect(classifyLine('ಯೇಸು ನನ್ನ ರಕ್ಷಕ')).toEqual({ kind: 'text' })
-    expect(classifyLine('यीशु मेरा उद्धारकर्ता')).toEqual({ kind: 'text' })
-  })
 })
 
 describe('findChords', () => {

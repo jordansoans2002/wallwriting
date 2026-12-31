@@ -110,8 +110,9 @@ describe('presentationPptx', () => {
   const files = parts(buildSample(service!, CREATED))
 
   it.each(SAMPLES)('$fileName: every part is well-formed and every link leads to a part', (s) => {
-    const all = parts(buildSample(s, CREATED))
-    const names = new Set(Object.keys(unzipSync(buildSample(s, CREATED))))
+    const bytes = buildSample(s, CREATED)
+    const all = parts(bytes)
+    const names = new Set(Object.keys(unzipSync(bytes)))
     for (const [name, text] of Object.entries(all)) {
       expect(XMLValidator.validate(text), name).toBe(true)
       if (!name.endsWith('.rels')) continue

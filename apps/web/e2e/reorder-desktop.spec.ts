@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dragTo } from './helpers'
 
 // Reordering songs (docs/features/presentations.md#building-the-presentation).
 const songs = (page: Page) => page.locator('#panel-songs').getByRole('listitem')
@@ -11,20 +12,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('dragging the handle moves a song, and a refresh keeps the order', async ({ page }) => {
-  const handle = (i: number) => songs(page).nth(i).locator('.drag-handle')
-  const from = (await handle(0).boundingBox())!
-  const to = (await songs(page).nth(2).boundingBox())!
-  const x = from.x + from.width / 2
-  await page.mouse.move(x, from.y + from.height / 2)
-  await page.mouse.down()
-  // At a person's speed: moves during the list's 150 ms animation are ignored.
-  const start = from.y + from.height / 2
-  const end = to.y + to.height * 0.75
-  for (let i = 1; i <= 15; i++) {
-    await page.mouse.move(x, start + ((end - start) * i) / 15)
-    await page.waitForTimeout(20)
-  }
-  await page.mouse.up()
+  const third = (await songs(page).nth(2).boundingBox())!
+  await dragTo(page, songs(page).nth(0), third.y + third.height * 0.75)
 
   const order = [HINDI, 'Amazing Grace', KANNADA, 'Holy, Holy, Holy'].map(
     (title, i) => new RegExp(`${i + 1}\\. ${title}`),
