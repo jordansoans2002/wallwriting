@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SelectItem } from '@nuxt/ui'
-import { detectSections, type SongItem } from '@wallwriting/core'
+import { detectSections, type SongItem, type VersionType } from '@wallwriting/core'
 import { useElementSize } from '@vueuse/core'
 import { lyricLineFits } from '~/lib/preview/slides'
 import { useEditorStore } from '~/stores/editor'
@@ -27,6 +27,61 @@ const versionId = computed({
 })
 
 const version = computed(() => props.item.song.versions.find((v) => v.id === versionId.value))
+
+// The text editor is replaced when another version is picked, but kept when
+// typing creates the version: replacing it then would lose the focus, the undo
+// history and any character still being composed.
+const editorKey = ref(0)
+let keepEditor = false
+watch(
+  versionId,
+  () => {
+    if (!keepEditor) editorKey.value++
+  },
+  { flush: 'sync' },
+)
+function keepingEditor(change: () => void) {
+  keepEditor = true
+  change()
+  keepEditor = false
+}
+
+// The box can always be typed in: with no version shown, the first text creates
+// one (docs/features/song-editor.md#adding-and-managing-versions).
+let cleared = false
+const lyrics = computed({
+  get: () => version.value?.lyrics ?? '',
+  set: (text: string) => {
+    if (!version.value) {
+      if (!text) return
+      keepingEditor(() => editor.addVersion(props.item.id, props.position, 'script'))
+    }
+    if (version.value) version.value.lyrics = text
+    cleared = !text.trim()
+  },
+})
+
+// Leaving a box whose text was cleared removes the version, unless the user
+// named it. Switching to another window (to copy lyrics, say) isn't leaving.
+function onLeave() {
+  const v = version.value
+  if (!cleared || !document.hasFocus()) return
+  cleared = false
+  if (!v || v.lyrics.trim() || !editor.autoNamed.has(v.id)) return
+  keepingEditor(() => editor.removeVersion(props.item.id, v.id))
+}
+
+// The app can't tell another script from a translation, so the second box asks.
+const versionType = computed({
+  get: () => version.value?.type ?? 'script',
+  set: (type: VersionType) => {
+    if (version.value) editor.setVersionType(props.item.id, version.value.id, type)
+  },
+})
+const versionTypes = computed<{ label: string; value: VersionType }[]>(() => [
+  { label: t('versions.script'), value: 'script' },
+  { label: t('versions.translation'), value: 'translation' },
+])
 
 // Detect sections (docs/features/song-editor.md#detect-sections): only on a
 // click, and the button is off when there's nothing to convert.
@@ -143,27 +198,38 @@ function pickLanguage(language: string) {
         :items="options"
         size="sm"
         variant="ghost"
-        class="min-w-40 font-semibold"
+        class="min-w-32 font-semibold"
         :ui="{ content: 'min-w-fit' }"
         :aria-label="t('editor.versionShown', { position: positionLabel })"
         @update:model-value="pick($event as string)"
       />
+      <EditorSettingsSegmented
+        v-if="position === 1 && version"
+        v-model="versionType"
+        class="ml-auto"
+        :items="versionTypes"
+        :label="t('versions.type', { name: version.name })"
+      />
     </header>
 
-    <div ref="lyricsArea" class="min-h-0 flex-1 overflow-hidden">
+    <div ref="lyricsArea" class="min-h-0 flex-1 overflow-hidden" @focusout="onLeave">
       <LyricsEditor
-        v-if="version"
         ref="lyricsBox"
-        :key="version.id"
-        v-model="version.lyrics"
+        :key="editorKey"
+        v-model="lyrics"
         :break-marker="breakMarker"
         :warnings="lineWarnings"
         class="h-full"
-        :placeholder="t('editor.lyricsPlaceholder')"
-        :aria-label="t('editor.lyricsLabel', { version: version.name })"
-        @cursor="(at, focused) => link.cursorMoved(version!.id, at.line, focused)"
+        :placeholder="
+          position === 0 ? t('editor.lyricsPlaceholder') : t('editor.secondLyricsPlaceholder')
+        "
+        :aria-label="
+          version
+            ? t('editor.lyricsLabel', { version: version.name })
+            : t('editor.emptyLyricsLabel', { position: positionLabel })
+        "
+        @cursor="(at, focused) => version && link.cursorMoved(version.id, at.line, focused)"
       />
-      <p v-else class="p-4 text-sm text-muted">{{ t('editor.chooseVersion') }}</p>
     </div>
 
     <div

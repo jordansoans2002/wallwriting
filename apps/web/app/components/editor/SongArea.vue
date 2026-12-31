@@ -68,10 +68,12 @@ function versionName(position: 0 | 1) {
     >
       <div
         v-for="position in [0, 1] as const"
-        :key="`${editor.selected.id}-${position}`"
+        :key="position"
         :class="shownAlone === position ? 'contents' : 'hidden @min-[764px]:contents'"
       >
-        <EditorVersionBox :item="editor.selected" :position="position" />
+        <!-- The song's id goes here, not on the v-for: Vue treats a list written in the
+             template as fixed, and changing its keys can leave the last song's boxes up. -->
+        <EditorVersionBox :key="editor.selected.id" :item="editor.selected" :position="position" />
       </div>
     </div>
   </div>

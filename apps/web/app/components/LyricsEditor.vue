@@ -55,10 +55,11 @@ onMounted(() => {
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({
+        // A function, so the label follows the version's name.
+        EditorView.contentAttributes.of(() => ({
           'aria-label': props.ariaLabel ?? '',
           'aria-multiline': 'true',
-        }),
+        })),
         placeholderExt(props.placeholder),
         lyricsDecorations({
           breakMarker: () => props.breakMarker,
@@ -85,9 +86,9 @@ watch(model, (value) => {
   }
 })
 
-// Warnings or the break marker changed without the text changing: redraw decorations.
+// Warnings, the break marker or the label changed without the text changing: redraw.
 watch(
-  () => [props.warnings, props.breakMarker],
+  () => [props.warnings, props.breakMarker, props.ariaLabel],
   () => view?.dispatch({}),
 )
 
