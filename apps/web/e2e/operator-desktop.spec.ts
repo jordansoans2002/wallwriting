@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { addReading, presentInWindow, slideOn, tab } from './helpers'
 
 // The operator view (docs/features/live-display.md#operator-view), and service
 // slides while presenting (docs/features/service-slides.md#showing-them).
@@ -12,37 +13,12 @@ const slides = (page: Page) => page.getByRole('region', { name: 'Slides', exact:
 const songs = (page: Page) => page.locator('#panel-songs')
 /** Without the Slides section below it. */
 const songList = (page: Page) => songs(page).getByRole('list', { name: 'Songs' })
-const slideOn = (display: Page) => display.getByTestId('shown-slide').last()
 
 async function present(page: Page): Promise<Page> {
-  await page.getByRole('button', { name: 'Present', exact: true }).click()
-  await page.getByRole('radio', { name: /window I'll drag/ }).click()
-  const popup = page.waitForEvent('popup')
-  await page.getByRole('button', { name: 'Start presenting' }).click()
-  const display = await popup
+  const display = await presentInWindow(page)
   // Presenting starts here.
   await expect(view(page)).toBeVisible()
   return display
-}
-/** A "Reading" slide, with a "Reader" that isn't filled in. */
-async function addReading(page: Page) {
-  const tab = (side: string, name: string) =>
-    page
-      .getByRole('navigation', { name: `${side} panels` })
-      .getByRole('button', { name, exact: true })
-      .click()
-  await tab('Left', 'Slides')
-  await page.locator('#panel-slides').getByRole('button', { name: 'Add slide' }).click()
-  await page.getByRole('textbox', { name: /^Slide name/ }).fill('Reading')
-  await tab('Right', 'Slide settings')
-  const settings = page.locator('#panel-slide-settings')
-  await settings.getByRole('textbox', { name: 'Text', exact: true }).fill('Scripture reading')
-  await settings.getByRole('button', { name: 'Text box', exact: true }).click()
-  await settings.getByRole('textbox', { name: 'Box name' }).fill('Reader')
-  await settings.getByRole('checkbox', { name: 'Changes each week' }).check()
-  await settings.getByRole('textbox', { name: 'Prefix' }).fill('Read by')
-  await settings.getByRole('textbox', { name: 'Text', exact: true }).fill('')
-  await tab('Right', 'Slide settings')
 }
 
 test.beforeEach(async ({ page }) => {
@@ -98,8 +74,12 @@ test('shows the slide on screen, those before and after it, and every song’s s
   await expect(view(page)).toBeHidden()
 })
 
-test('brings up a service slide at any time, and Next carries on', async ({ page }) => {
+test('brings up a service slide, even one hidden from this service, and Next carries on', async ({
+  page,
+}) => {
   await addReading(page)
+  await tab(page, 'Right', 'Slide settings')
+  await page.locator('#panel-slides').getByRole('button', { name: 'Hide Reading' }).click()
   const display = await present(page)
   await all(page).getByRole('region', { name: '3. Amazing Grace' }).locator('figure').nth(1).click()
   await expect(slideOn(display)).toContainText('How sweet the sound')
@@ -135,10 +115,8 @@ test('brings up a service slide at any time, and Next carries on', async ({ page
 
 test('a placed slide joins its song’s row; Next skips one that isn’t placed', async ({ page }) => {
   await addReading(page)
-  await page
-    .getByRole('navigation', { name: 'Left panels' })
-    .getByRole('button', { name: 'Songs', exact: true })
-    .click()
+  await tab(page, 'Right', 'Slide settings')
+  await tab(page, 'Left', 'Songs')
   const move = async () => {
     await songs(page).getByRole('button', { name: 'More actions for Reading' }).click()
     await page.getByRole('menuitem', { name: 'Move up' }).click()
@@ -183,13 +161,4 @@ test('a placed slide joins its song’s row; Next skips one that isn’t placed'
     .first()
     .click()
   await expect(first.locator('figure').nth(1)).toBeInViewport()
-})
-
-test('a service slide hidden from this service can still be shown', async ({ page }) => {
-  await addReading(page)
-  await page.locator('#panel-slides').getByRole('button', { name: 'Hide Reading' }).click()
-  const display = await present(page)
-  await expect(all(page).getByRole('heading')).toHaveCount(4)
-  await slides(page).getByRole('button', { name: 'Reading', exact: true }).click()
-  await expect(slideOn(display)).toContainText('Scripture reading')
 })

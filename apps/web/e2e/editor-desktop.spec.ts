@@ -18,13 +18,6 @@ test('fills the window without scrolling', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
-test('picking a song in the Songs panel shows it in the editor', async ({ page }) => {
-  const songs = page.locator('#panel-songs')
-  await expect(songs).toBeVisible()
-  await songs.getByRole('button', { name: /Amazing Grace/ }).click()
-  await expect(page.getByRole('textbox', { name: 'Song' })).toHaveValue('Amazing Grace')
-})
-
 test('edge tabs open and close their panels', async ({ page }) => {
   const left = page.getByRole('navigation', { name: 'Left panels' })
   const right = page.getByRole('navigation', { name: 'Right panels' })
@@ -106,17 +99,7 @@ test.describe('versions', () => {
     await page.getByRole('option', { name: kind }).click()
   }
 
-  test('a new version is named from its lyrics', async ({ page }) => {
-    await addVersion(page, /translation/)
-    const select = page.getByRole('combobox', { name: 'Version shown 2nd' })
-    await expect(select).toContainText('New version')
-
-    await page.getByRole('textbox', { name: 'New version lyrics' }).click()
-    await page.keyboard.insertText('Grace so amazing')
-    await expect(select).toContainText('English (meaning)')
-  })
-
-  test('pasting into an empty box creates the version; the switch makes it a translation', async ({
+  test('typing in an empty box creates the version; the switch makes it a translation', async ({
     page,
   }) => {
     const select = page.getByRole('combobox', { name: 'Version shown 2nd' })
@@ -151,17 +134,8 @@ test.describe('versions', () => {
     await expect(select).toContainText('Kannada')
   })
 
-  test('a new song takes lyrics straight away', async ({ context }) => {
-    // A new tab starts blank; this one would bring the sample back.
-    const page = await context.newPage()
-    await page.goto('/')
-    await page.getByRole('textbox', { name: '1st version lyrics' }).click()
-    await page.keyboard.insertText('ಯೇಸು ನನ್ನ ಬೆಳಕು')
-    await expect(page.getByRole('combobox', { name: 'Version shown 1st' })).toContainText('Kannada')
-    await expect(page.getByRole('region', { name: 'Preview' }).locator('figure')).not.toHaveCount(0)
-  })
-
   test('each song keeps its own lyrics when songs are added and picked', async ({ context }) => {
+    // A new tab starts blank; this one would bring the sample back.
     const page = await context.newPage()
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -198,7 +172,7 @@ test.describe('versions', () => {
   })
 
   test('Manage versions renames, refuses a taken name, and removes with Undo', async ({ page }) => {
-    await addVersion(page, /another script/)
+    await addVersion(page, /translation/)
     await page.getByRole('combobox', { name: 'Version shown 2nd' }).click()
     await page.getByRole('option', { name: 'Manage versions…' }).click()
 

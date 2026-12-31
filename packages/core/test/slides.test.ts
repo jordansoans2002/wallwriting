@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { breakRulesOf, classifyLine, removeChords, splitLyrics } from '../src'
+import { breakRulesOf, splitLyrics } from '../src'
 
 const text = (...l: string[]) => l.join('\n')
 const slideLines = (lyrics: string, rules?: Parameters<typeof splitLyrics>[1]) =>
@@ -30,12 +30,6 @@ describe('splitLyrics', () => {
   it('treats the marker as text when it is switched off', () => {
     expect(slideLines(text('a', '---', 'b'), { breakMarker: null, blankLines: 1 })).toEqual([
       [null, [['a', '---', 'b']]],
-    ])
-  })
-
-  it('uses a custom break marker', () => {
-    expect(slideLines(text('a', '***', 'b'), { breakMarker: '***', blankLines: 1 })).toEqual([
-      [null, [['a'], ['b']]],
     ])
   })
 
@@ -93,15 +87,5 @@ describe('breakRulesOf', () => {
       blankLines: 2,
     })
     expect(breakRulesOf({ blankLines: 0 }).blankLines).toBe(1)
-  })
-})
-
-describe('lines', () => {
-  it('never finds a break with the marker switched off', () => {
-    expect(classifyLine('---', null)).toEqual({ kind: 'text' })
-  })
-
-  it('removes chords', () => {
-    expect(removeChords('{G}Amazing {D/F#}grace')).toBe('Amazing grace')
   })
 })

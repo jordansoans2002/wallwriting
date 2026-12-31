@@ -1,4 +1,4 @@
-export { FORMAT_VERSION, formatVersion } from './version'
+export { FORMAT_VERSION } from './version'
 export type {
   Song,
   SongbookEntry,
