@@ -2,6 +2,7 @@
 import type { SplitterItem } from '@nuxt/ui'
 import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { useEditorStore } from '~/stores/editor'
+import { useLiveStore } from '~/stores/live'
 import { useRecentStore } from '~/stores/recent'
 import { useServiceStore } from '~/stores/service'
 import { EDITOR_WIDTHS, type LeftPanel, type RightTab } from '~/composables/useEditorLayout'
@@ -12,6 +13,7 @@ const { t } = useI18n()
 const editor = useEditorStore()
 const recent = useRecentStore()
 const service = useServiceStore()
+const live = useLiveStore()
 const { label } = usePresentationLabel()
 useHead({
   // The presentation's name or song titles first, so tabs can be told apart.
@@ -28,7 +30,9 @@ useHead({
 
 // This tab's presentation after a refresh, or a blank one; My presets and the
 // last used settings (docs/features/presentations.md#kept-on-this-device).
-onMounted(() => void recent.start())
+// Then the display window it was presenting to, if it was.
+onMounted(() => void recent.start().then(() => live.resume()))
+onBeforeUnmount(() => live.stop())
 const { left, right, drawer, previewOpen, isPhone, openDrawer } = useEditorLayout()
 
 // Phones: the preview minimises itself while the on-screen keyboard is open,
@@ -137,6 +141,7 @@ const slides = computed(() => editor.preview.slides)
   <div v-else-if="isPhone" class="flex h-dvh flex-col bg-default">
     <!-- Phone: the same panels, in drawers over the editor. -->
     <EditorTopBar phone @open-left="openDrawer('left')" @open-right="openDrawer('right')" />
+    <EditorLiveBar v-if="live.on" compact />
     <EditorExportDialog />
 
     <main class="flex min-h-0 flex-1 flex-col">
@@ -190,7 +195,9 @@ const slides = computed(() => editor.preview.slides)
 
   <div v-else class="flex h-dvh flex-col bg-default">
     <EditorTopBar />
+    <EditorLiveBar v-if="live.on" />
     <EditorExportDialog />
+    <EditorPresentDialog />
 
     <div ref="columnsRow" class="flex min-h-0 flex-1">
       <EditorEdgeTabs v-model="left" side="left" :label="t('panels.left')" :tabs="leftTabs" />

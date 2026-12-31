@@ -5,6 +5,7 @@ import { VueDraggable } from 'vue-draggable-plus'
 import { shownVersionNames } from '~/lib/song-label'
 import { useEditorStore } from '~/stores/editor'
 import { useExportStore } from '~/stores/export'
+import { useLiveStore } from '~/stores/live'
 import { useServiceStore } from '~/stores/service'
 
 const { t } = useI18n()
@@ -12,6 +13,7 @@ const toast = useToast()
 const editor = useEditorStore()
 const exporter = useExportStore()
 const service = useServiceStore()
+const live = useLiveStore()
 // The songs, with the service slides among them by name: the one place where
 // the order of the service is changed by dragging
 // (docs/tech/ui.md#service-slides).
@@ -29,6 +31,11 @@ const order = computed({
   set: (entries: OrderedItem[]) => editor.arrange(entries.map(idOf)),
 })
 const isOpen = (entry: OrderedItem) => idOf(entry) === (editor.openSlideId ?? editor.selectedId)
+const isOnScreen = (entry: OrderedItem) => live.onScreen?.itemId === idOf(entry)
+/** Double-click, while presenting: shows its first slide. */
+function present(entry: OrderedItem) {
+  if (live.on) live.showItem(idOf(entry))
+}
 const numberOf = (item: SongItem) => editor.items.findIndex((i) => i.id === item.id) + 1
 
 const slideName = (slide: ServiceSlide) => slide.design.name.trim() || t('slides.untitled')
@@ -156,6 +163,7 @@ function menu(entry: OrderedItem): DropdownMenuItem[][] {
         class="group flex items-center gap-1 rounded-md border pr-1 transition-colors"
         :class="[
           entry.kind === 'service' && 'border-dashed',
+          isOnScreen(entry) && 'outline-2 -outline-offset-1 outline-error',
           isOpen(entry)
             ? 'border-primary bg-primary/10'
             : 'border-default bg-default hover:bg-elevated/60',
@@ -167,12 +175,19 @@ function menu(entry: OrderedItem): DropdownMenuItem[][] {
         >
           <UIcon name="i-lucide-grip-vertical" class="size-4" />
         </span>
+        <span
+          v-if="isOnScreen(entry)"
+          class="size-2 shrink-0 rounded-full bg-error"
+          role="img"
+          :aria-label="t('live.onScreen')"
+        />
         <button
           v-if="entry.kind === 'song'"
           type="button"
           class="flex min-w-0 flex-1 cursor-pointer flex-col items-start py-2 pl-1 text-left focus-visible:outline-none"
           :aria-current="isOpen(entry) ? 'true' : undefined"
           @click="pick(entry.item.id)"
+          @dblclick="present(entry)"
         >
           <span class="w-full truncate font-medium text-highlighted">
             <span class="text-muted tabular-nums">{{ numberOf(entry.item) }}.</span>
@@ -186,6 +201,7 @@ function menu(entry: OrderedItem): DropdownMenuItem[][] {
           class="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-1 pl-1 text-left text-sm focus-visible:outline-none pointer-coarse:min-h-11"
           :aria-current="isOpen(entry) ? 'true' : undefined"
           @click="pickSlide(entry.slide)"
+          @dblclick="present(entry)"
         >
           <UIcon name="i-lucide-image" class="size-4 shrink-0 text-muted" />
           <span class="min-w-0 truncate">{{ slideName(entry.slide) }}</span>

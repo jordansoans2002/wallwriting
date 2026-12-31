@@ -42,7 +42,7 @@ Presenting slides from the app itself. Controlling PowerPoint is a desktop-app f
 | Action | How |
 |---|---|
 | Next / previous slide | Arrow keys, and **Page Up / Page Down** (which presentation clickers send) |
-| Next / previous song | **Ctrl + ↑ / ↓** |
+| Next / previous song | **Ctrl + ↑ / ↓** (**Cmd** on a Mac, which keeps Ctrl + ↑ / ↓ for itself) |
 | **Black screen** | **B**: the screen goes black; press again to return. It **stays black** when moving to another slide, so the next song can be lined up behind it *(2027-01-01)* |
 | **Clear text** | Hides the lyrics, keeps the background. Lasts for the **current slide only**: the next slide shows its text *(2027-01-01)* |
 | **Jump to a section** | Type its label: **1**, **2**… for stanzas, **C** for chorus, when labels exist. Goes to the **next** one in the song, or back to the nearest if there's none ahead. Within that section already, goes to its first slide |

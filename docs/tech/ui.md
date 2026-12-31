@@ -72,8 +72,8 @@ Decided 2026-12-12, from the wireframes ([canvas](https://claude.ai/artifact/HQy
   - dark mode and Present move into a menu in the top bar;
   - the top bar shows the **presentation's name**; the **Library** button moves to the top of the ☰ drawer *(decided 2026-12-15)*.
 - **Live display (Phase 2):**
-  - **▶ Present** opens a dialog: what to show (audience, audience + stage, stage only), a screen for each, or one screen only. It remembers the last choices.
-  - While presenting, a **live bar** sits under the top bar in every view: LIVE and what's on screen, an **Editor | Operator view** switch, previous and next, **Black (B)**, **Clear text**, **Update display** (lit with a count when edits haven't reached the screen), **Stop**.
+  - **▶ Present** opens a dialog: what to show (audience, audience + stage, stage only), a screen for each, or one screen only. It remembers the last choices. *Until Phase 4 there's only the audience, so it's one list: each screen found, a window to drag, or this screen only.*
+  - While presenting, a **live bar** sits under the top bar in every view: LIVE and what's on screen, an **Editor | Operator view** switch, previous and next, **Black (B)**, **Clear text**, **Update display** (lit when the slide on screen has changed; no count, as it's always one slide), **Stop**. It also says when the display window is closed or isn't full-screen, with a button for each. *(Built 2027-01-01; the Editor | Operator view switch comes with the operator view.)*
   - The **operator view** replaces the editor area: the on-screen slide large, the next slide beside it, all slides grouped by song below. Edge tabs and panels stay the same, with Songs and Presentations on the left.
   - **Red** marks what's on screen (slide border, dot on the song); **blue** stays for selection and the cursor.
   - Opening another presentation while presenting asks first.

@@ -1,16 +1,18 @@
 # Live display
 
-**Status: Decided**, except opening full-screen, which is **being tested** (2027-01-01)
+**Status: Decided** (2027-01-01)
 
 How the app shows slides on another screen. What it does is in [../features/live-display.md](../features/live-display.md).
 
 ## Windows
 
-1. **The display window is a page of the app**, opened by the operator's tab. It only draws: it knows nothing about songs or settings.
+1. **The display window is a page of the app**, `/display`, opened by the operator's tab. It only draws: it knows nothing about songs or settings. It's opened as `/display/index.html`, because the hosted site only finds a page by its file's full address.
 2. **The operator's tab decides what's on screen** and sends the display a **finished slide layout** ([slide-rendering.md](slide-rendering.md)), the same data the preview draws from. The slide on screen is therefore a copy, and can't change while someone types.
 3. **They talk over a `BroadcastChannel`**, named after the live session. Either side can reload and carry on: the display asks for the current slide when it opens, and keeps showing the last one while the operator's tab reloads.
-4. **Fonts and images come from the device.** The display loads a slide's fonts before drawing it, so letters never change shape on screen. Background images are read from the device's storage by id.
-5. **The display keeps the screen awake** with a wake lock, where the browser has one.
+4. **Fonts and images come from the device.** The display loads a slide's fonts before drawing it, so letters never change shape on screen. Background images are read from the device's storage by id. The operator's tab sends the list of everything the presentation uses at the start, and again when it changes, so nothing loads in the middle of a service.
+5. **Keys pressed in the display window** are passed back to the operator's tab, because the window may have the focus.
+6. **The operator's tab keeps its live session through a reload**, in the tab's session storage, and finds the window again.
+7. **The display keeps the screen awake** with a wake lock, where the browser has one.
 
 ## What's on screen
 
@@ -26,12 +28,11 @@ The logic is in **core** (`packages/core/src/live/`), so the desktop app and the
   1. **Present** opens the window on the chosen screen;
   2. the operator's **next click or key press**, wherever it is in the app, is passed on to the display ("capability delegation"), which then goes full-screen;
   3. if that fails, **clicking the display window** does it.
-- **Other browsers:** the user drags the window to its screen and clicks it.
+- **Other browsers:** the user drags the window to its screen, then presses **Full screen** in the live bar, or clicks the window.
 - **Not used:** opening a window already full-screen (we could only find an origin trial, Chrome 119 to 122), and automatic full-screen (needs an administrator's policy on each computer).
 
-**To test** at `/dev/display-test`, on Windows and Mac with a second screen: does the window open on the right screen, does it go full-screen on the next click, and does it stay there while the operator works in the other window?
+**Tested** 2027-01-01 on staging, in Chrome 159 on Windows with a second screen: the window opened on the chosen screen, went full-screen on the operator's next click, and stayed there while the operator kept working. The test page is `/dev/display-test/index.html`. Not tested yet on a Mac with a second screen.
 
 ## Still to decide
 
-- **The display window's address.** The hosted site only finds a page by its file's full address (`/dev/display-test/index.html`; without `index.html` it answers 404), so a page of its own needs a CloudFront rule, or the display opens from `/`.
 - Reload safety: installing the website and keeping the app's files offline.

@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { isBlankPresentation, type Presentation } from '@wallwriting/core'
 import { useEditorStore } from '~/stores/editor'
 import { useExportStore } from '~/stores/export'
+import { useLiveStore } from '~/stores/live'
 import { useRecentStore } from '~/stores/recent'
 
 // Phase 1 shows only "Recent on this device". "Saved in [library]" comes with
@@ -15,10 +16,22 @@ const toast = useToast()
 const editor = useEditorStore()
 const recent = useRecentStore()
 const exporter = useExportStore()
+const live = useLiveStore()
 const { label, changedAt } = usePresentationLabel()
 const version = t('app.version', { version: useRuntimeConfig().public.appVersion })
 
 const openIsBlank = computed(() => isBlankPresentation(editor.presentation))
+
+// While presenting, opening another one asks first.
+const switching = shallowRef<{ name: string; go: () => Promise<void> } | null>(null)
+function askFirst(name: string, go: () => Promise<void>) {
+  if (live.on) switching.value = { name, go }
+  else void go()
+}
+function switchNow() {
+  void switching.value?.go()
+  switching.value = null
+}
 
 async function startNew() {
   await recent.newPresentation()
@@ -112,7 +125,7 @@ function menu(p: Presentation): DropdownMenuItem[][] {
         label: t('presentations.open'),
         icon: 'i-lucide-folder-open',
         disabled: recent.openElsewhere.has(p.id),
-        onSelect: () => void open(p.id),
+        onSelect: () => askFirst(label(p).text, () => open(p.id)),
       },
       exportItem(p),
       {
@@ -144,7 +157,7 @@ function menu(p: Presentation): DropdownMenuItem[][] {
         variant="outline"
         block
         class="border-dashed"
-        @click="startNew"
+        @click="askFirst(t('presentations.new'), startNew)"
       >
         {{ t('presentations.new') }}
       </UButton>
@@ -189,7 +202,7 @@ function menu(p: Presentation): DropdownMenuItem[][] {
             type="button"
             class="min-w-0 flex-1 cursor-pointer py-2 pl-3 text-left disabled:cursor-default"
             :disabled="recent.openElsewhere.has(c.presentation.id)"
-            @click="open(c.presentation.id)"
+            @click="askFirst(label(c.presentation).text, () => open(c.presentation.id))"
           >
             <div
               class="truncate font-medium"
@@ -220,5 +233,24 @@ function menu(p: Presentation): DropdownMenuItem[][] {
     </div>
 
     <p class="shrink-0 px-3 py-2 text-xs text-dimmed">{{ t('app.name') }} · {{ version }}</p>
+
+    <UModal
+      :open="switching !== null"
+      :title="t('live.switchTitle', { name: switching?.name ?? '' })"
+      :description="t('live.switchHint')"
+      @update:open="switching = null"
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            :label="t('common.cancel')"
+            @click="switching = null"
+          />
+          <UButton :label="t('live.switch')" @click="switchNow" />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

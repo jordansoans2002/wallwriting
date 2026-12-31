@@ -160,6 +160,12 @@ describe('edits while presenting', () => {
     expect(placeOf(onlyFirst, live.shown).previous).toBe(8)
   })
 
+  it('starts from the first slide of another presentation', () => {
+    const other = slidesOf([song('x', B), song('y', B)])
+    expect(placeOf(other, at(3).shown)).toEqual({ at: null, previous: null, next: 0 })
+    expect(where(stepItem(at(3), other, 1), other)).toBe(0)
+  })
+
   it('follows its song when the songs are reordered', () => {
     const now = slidesOf([song('b', B), song('a', A)])
     expect(where(at(3), now)).toBe(5)

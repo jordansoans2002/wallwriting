@@ -15,7 +15,7 @@ Statuses match the feature files: **Decided**, **Later**, **To discuss**, **Drop
 | [ppt-generation.md](ppt-generation.md) | Our own PPTX writer, mapping, validation | Decided |
 | [settings-model.md](settings-model.md) | Settings levels, sources and reset, settings definition, format versions | Decided |
 | [device-storage.md](device-storage.md) | IndexedDB, recovery copies (last 5), persistent storage | Decided |
-| [live-display.md](live-display.md) | Display windows, full-screen on a chosen screen, what's on screen | Decided; full-screen being tested |
+| [live-display.md](live-display.md) | Display windows, full-screen on a chosen screen, what's on screen | Decided |
 | [ui.md](ui.md) | Nuxt UI, drag and panels, visual design process, screen language | Decided |
 | [code-quality.md](code-quality.md) | Toolchain, linting, tests, CI | Decided |
 | [hosting.md](hosting.md) | Website hosting and deployment, domain | Decided |

@@ -84,7 +84,9 @@ export function placeOf(slides: Slides, shown: ShownSlide | null): LivePlace {
       const next = slides.findIndex((s) => s.itemId === id)
       if (next >= 0) return between(next)
     }
-    return between(slides.length)
+    // Nothing from then is left: another presentation is open, so start it.
+    const known = slides.some((s) => shown.order.includes(s.itemId))
+    return between(known ? slides.length : 0)
   }
 
   const now = slides.filter((s) => s.itemId === shown.slide.itemId).map(textOf)

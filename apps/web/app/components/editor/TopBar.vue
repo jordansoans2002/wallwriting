@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { isBlankPresentation } from '@wallwriting/core'
 import { useEditorStore } from '~/stores/editor'
 import { useExportStore } from '~/stores/export'
+import { useLiveStore } from '~/stores/live'
 
 // Library, then the presentation's name, editable in place
 // (docs/features/presentations.md#name). On phones: ☰ and ⚙ open the drawers,
@@ -16,6 +17,7 @@ const colorMode = useColorMode()
 const version = t('app.version', { version: useRuntimeConfig().public.appVersion })
 const editor = useEditorStore()
 const exporter = useExportStore()
+const live = useLiveStore()
 const { label } = usePresentationLabel()
 const isBlank = computed(() => isBlankPresentation(editor.presentation))
 
@@ -141,14 +143,17 @@ const menu = computed<DropdownMenuItem[][]>(() => [
 
     <UColorModeButton />
 
-    <!-- Present: Phase 2. -->
-    <UTooltip :text="t('common.comingLater')">
-      <span>
-        <UButton icon="i-lucide-play" color="neutral" variant="outline" disabled>
-          {{ t('topBar.present') }}
-        </UButton>
-      </span>
-    </UTooltip>
+    <!-- While presenting, the live bar below has the controls. -->
+    <UButton
+      v-if="!live.on"
+      icon="i-lucide-play"
+      color="neutral"
+      variant="outline"
+      :disabled="isBlank"
+      @click="live.dialogOpen = true"
+    >
+      {{ t('topBar.present') }}
+    </UButton>
 
     <UButton
       icon="i-lucide-download"
