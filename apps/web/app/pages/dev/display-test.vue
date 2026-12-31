@@ -12,6 +12,8 @@ import {
   type ScreenInfo,
 } from '~/lib/screens'
 
+// Staging only finds the page by its file's full address.
+definePageMeta({ alias: '/dev/display-test/index.html' })
 useHead({ title: 'Display test' })
 const isWindow = useRoute().query.window !== undefined
 

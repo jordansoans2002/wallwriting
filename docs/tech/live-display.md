@@ -33,4 +33,5 @@ The logic is in **core** (`packages/core/src/live/`), so the desktop app and the
 
 ## Still to decide
 
+- **The display window's address.** The hosted site only finds a page by its file's full address (`/dev/display-test/index.html`; without `index.html` it answers 404), so a page of its own needs a CloudFront rule, or the display opens from `/`.
 - Reload safety: installing the website and keeping the app's files offline.
