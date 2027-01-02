@@ -128,7 +128,7 @@ The phone must be on the same Wi-Fi as the computer. There are two ways:
 **The development server is always slow to load**, most of all on phones. It sends every source file separately and unoptimised so changes show instantly. The built site combines and compresses them. Judge speed only with `make preview`.
 
 1. Run `make preview` (or `make dev-host`).
-2. Open the **Network** address it prints (e.g. `http://192.168.1.20:3000`) on the phone.
+2. Open the **Network** address it prints (e.g. `http://192.168.1.20:4000`; port 3000 for `make dev-host`) on the phone.
 3. If macOS asks whether to allow incoming connections for `node`, click **Allow**.
 
 If the phone can't reach it: check the Mac's firewall (System Settings → Network → Firewall), and note that guest and church Wi-Fi networks often block devices from reaching each other. A phone hotspot is a quick workaround.
@@ -163,3 +163,5 @@ The typing test for the lyrics box is at `/dev/typing-test` ([lyrics-editor.md](
 | `pnpm: command not found` | `corepack enable`. If that fails with a permission error, install pnpm as shown on pnpm.io |
 | Strange errors after pulling | `make clean && make install`; if still broken, `make clean-all && make install` |
 | Port 3000 in use | `PORT=3001 make dev` |
+| `make preview` shows an old build | The browser kept its files. Close all its tabs, or press **Update** in the Presentations panel ([offline.md](tech/offline.md)) |
+| `make dev` shows an old build | Something served the built site on port 3000. In the browser's developer tools: **Application → Service workers → Unregister** |

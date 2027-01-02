@@ -34,6 +34,4 @@ The logic is in **core** (`packages/core/src/live/`), so the desktop app and the
 
 **Tested** 2027-01-01 on staging, in Chrome 159 on Windows with a second screen: the window opened on the chosen screen, went full-screen on the operator's next click, and stayed there while the operator kept working. The test page is `/dev/display-test/index.html`. Not tested yet on a Mac with a second screen.
 
-## Still to decide
-
-- Reload safety: installing the website and keeping the app's files offline.
+Reopening without internet is in [offline.md](offline.md).

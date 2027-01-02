@@ -348,6 +348,8 @@ To put an earlier release back without rebuilding it:
 
 It uploads that release's attached files to production again. Only releases published after the deploy workflows were added can be rolled back to this way. Fix the problem on `main`, then publish a new release as usual.
 
+People who already have the newer version keep it until they close all the app's tabs or press **Update**, as with any release ([tech/offline.md](tech/offline.md)). **Don't go back to a release from before the service worker** (`v2.0.0`): it has no `sw.js`, so their browsers would keep the newer version. Publish a fixed release instead.
+
 ## The switch from the old app (v2.0.0)
 
 When Phase 1 is at least as good as the old app:
@@ -386,4 +388,4 @@ When Phase 1 is at least as good as the old app:
 | *AccessDenied* on every page of the site | The bucket policy doesn't allow this distribution ([step 5](#5-cloudfront-distributions)) |
 | Every page shows the 404 page | Default root object isn't `index.html`, or the deploy didn't upload files (check the workflow log) |
 | `ERR_TOO_MANY_REDIRECTS` or Cloudflare error pages | The Cloudflare record is proxied. Set it to **DNS only** |
-| Changes don't show after a deploy | HTML is never cached, so reload the page. If a file still looks old, check its `cache-control` header with `curl -sI` |
+| Changes don't show after a deploy | The app opens from the files the browser kept. Close all its tabs and display windows, or press **Update** in the Presentations panel ([tech/offline.md](tech/offline.md)). If a file still looks old, check its `cache-control` header with `curl -sI` |

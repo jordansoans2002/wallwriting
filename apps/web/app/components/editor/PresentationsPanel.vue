@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { isBlankPresentation, type Presentation } from '@wallwriting/core'
+import { canInstall, install } from '~/lib/app-install'
+import { applyUpdate, updateReady } from '~/lib/app-update'
 import { useEditorStore } from '~/stores/editor'
 import { useExportStore } from '~/stores/export'
 import { useLiveStore } from '~/stores/live'
@@ -31,6 +33,11 @@ function askFirst(name: string, go: () => Promise<void>) {
 function switchNow() {
   void switching.value?.go()
   switching.value = null
+}
+
+async function update() {
+  // Another tab may be presenting.
+  if (!(await applyUpdate())) toast.add({ title: t('app.updateRefused'), icon: 'i-lucide-info' })
 }
 
 async function startNew() {
@@ -232,7 +239,29 @@ function menu(p: Presentation): DropdownMenuItem[][] {
       </ul>
     </div>
 
-    <p class="shrink-0 px-3 py-2 text-xs text-dimmed">{{ t('app.name') }} · {{ version }}</p>
+    <div class="flex shrink-0 items-center gap-2 px-3 py-2 text-xs text-dimmed">
+      <p>{{ t('app.name') }} · {{ version }}</p>
+      <!-- Neither while presenting: Update reloads the page, and Install opens a popup. -->
+      <UButton
+        v-if="updateReady && !live.on"
+        size="xs"
+        variant="soft"
+        :title="t('app.updateHint')"
+        @click="update"
+      >
+        {{ t('app.update') }}
+      </UButton>
+      <UButton
+        v-else-if="canInstall && !live.on"
+        size="xs"
+        color="neutral"
+        variant="outline"
+        :title="t('app.installHint')"
+        @click="install"
+      >
+        {{ t('app.install') }}
+      </UButton>
+    </div>
 
     <UModal
       :open="switching !== null"

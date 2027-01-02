@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // Each test would download every file again; offline-desktop.spec.ts allows it.
+    serviceWorkers: 'block',
   },
   projects: [
     {
