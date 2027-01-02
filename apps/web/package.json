@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
-    "build": "nuxt generate",
-    "preview": "serve .output/public",
+    "build": "nuxt generate && node service-worker/build.mjs",
+    "preview": "serve .output/public --listen 4000",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",

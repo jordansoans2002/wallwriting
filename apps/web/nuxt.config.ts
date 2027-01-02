@@ -20,6 +20,12 @@ export default defineNuxtConfig({
       // Android: the on-screen keyboard shrinks the page instead of covering its
       // bottom, so the editor and the line being typed stay visible.
       viewport: 'width=device-width, initial-scale=1, interactive-widget=resizes-content',
+      // The website can be installed (docs/tech/offline.md).
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/icons/icon.svg' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+      ],
     },
   },
 
@@ -35,6 +41,11 @@ export default defineNuxtConfig({
     // Pages not linked from `/` must be listed so the static build includes them.
     prerender: { routes: ['/display', '/dev/typing-test', '/dev/ppt-test', '/dev/display-test'] },
   },
+
+  // Every icon is built into the app. Otherwise a static site asks an outside
+  // service (api.iconify.design) for them, which fails without internet.
+  icon: { clientBundle: { scan: true } },
+  $production: { icon: { provider: 'none' } },
 
   i18n: {
     strategy: 'no_prefix',

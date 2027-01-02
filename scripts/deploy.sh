@@ -7,7 +7,9 @@
 # 2. Everything else (HTML, fonts…) after, never cached without checking.
 #    Files no longer in the build are deleted here: nothing loads them by name
 #    once the new HTML is live.
-# 3. Versioned files not in this build and older than 4 weeks are deleted.
+# 3. The service worker (sw.js) last: a changed one tells browsers to download
+#    every file it lists, so those must all be there (docs/tech/offline.md).
+# 4. Versioned files not in this build and older than 4 weeks are deleted.
 #    Every deploy re-uploads the current build's files, so "older than 4 weeks"
 #    means "left out of every build for 4 weeks"; a page left open during a
 #    service can still load the files it started with.
@@ -21,6 +23,9 @@ KEEP_DAYS=28
 VERSIONED=(_nuxt _i18n)
 
 [[ -f "$SITE/index.html" ]] || { echo "No index.html in $SITE: build first." >&2; exit 1; }
+# Releases from before the service worker can't be rolled back to: browsers would
+# keep the newer version they have.
+[[ -f "$SITE/sw.js" ]] || { echo "No sw.js in $SITE: build with 'pnpm build'." >&2; exit 1; }
 
 # `aws s3 sync` skips files whose copy in the bucket is newer. Files unzipped from
 # an earlier release (a rollback) keep their old dates, so mark them all as new.
@@ -34,10 +39,13 @@ for dir in "${VERSIONED[@]}"; do
 done
 
 echo 'Uploading the rest (no-cache)'
-excludes=()
+excludes=(--exclude sw.js)
 for dir in "${VERSIONED[@]}"; do excludes+=(--exclude "$dir/*"); done
 aws s3 sync "$SITE" "s3://$BUCKET" \
   --no-progress --delete --cache-control 'no-cache' "${excludes[@]}"
+
+echo 'Uploading the service worker'
+aws s3 cp "$SITE/sw.js" "s3://$BUCKET/sw.js" --no-progress --cache-control 'no-cache'
 
 cutoff=$(date -u -d "-$KEEP_DAYS days" +%Y-%m-%dT%H:%M:%S)
 echo "Deleting versioned files last uploaded before $cutoff"

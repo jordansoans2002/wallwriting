@@ -1,7 +1,12 @@
 {
   "app": {
     "name": "Wall Writing",
-    "version": "Version {version}"
+    "version": "Version {version}",
+    "install": "Install",
+    "installHint": "Install Wall Writing as an app on this device, with its own icon and window",
+    "update": "Update",
+    "updateHint": "A new version is ready. Updating reloads the page; your presentation is kept.",
+    "updateRefused": "Close the display window first, then update"
   },
   "common": {
     "comingLater": "Coming in a later version",

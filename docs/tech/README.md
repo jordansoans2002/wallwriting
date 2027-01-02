@@ -16,6 +16,7 @@ Statuses match the feature files: **Decided**, **Later**, **To discuss**, **Drop
 | [settings-model.md](settings-model.md) | Settings levels, sources and reset, settings definition, format versions | Decided |
 | [device-storage.md](device-storage.md) | IndexedDB, recovery copies (last 5), persistent storage | Decided |
 | [live-display.md](live-display.md) | Display windows, full-screen on a chosen screen, what's on screen | Decided |
+| [offline.md](offline.md) | Service worker, updates, installing the website | Decided |
 | [ui.md](ui.md) | Nuxt UI, drag and panels, visual design process, screen language | Decided |
 | [code-quality.md](code-quality.md) | Toolchain, linting, tests, CI | Decided |
 | [hosting.md](hosting.md) | Website hosting and deployment, domain | Decided |
@@ -25,7 +26,6 @@ Statuses match the feature files: **Decided**, **Later**, **To discuss**, **Drop
 **For Phase 1:** all decided.
 
 **Later phases**
-- Phase 2: reload safety (offline app files)
 - Phase 3: database, sign-in provider, server hosting, API design, search across scripts, email sending, error reporting, PPT import
 - Phase 6: Capacitor setup, sync protocol for offline songbooks
 - Phase 7: live sessions over WebSocket
