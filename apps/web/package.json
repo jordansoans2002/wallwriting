@@ -16,7 +16,7 @@
     "@codemirror/commands": "^6.11.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
-    "@iconify-json/lucide": "^1.2.169",
+    "@iconify-json/lucide": "^1.2.170",
     "@nuxt/ui": "^4.13.3",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/nuxt": "^1.0.4",
